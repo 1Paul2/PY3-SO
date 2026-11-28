@@ -14,7 +14,8 @@ public class Terminal {
     public Terminal(Session session) {
         this.session = session;
         this.factory = new CommandFactory();
-        this.scanner = new Scanner(System.in);
+        // Usa el lector de la sesion, el mismo que usan los comandos que piden datos.
+        this.scanner = session.getEntrada();
     }
 
     public void iniciar() {
