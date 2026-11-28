@@ -1,5 +1,46 @@
 package filesystem.terminal;
 
-public class Terminal {
+import java.util.Scanner;
+import java.util.Arrays;
+import filesystem.commands.Command;
+import filesystem.commands.CommandFactory;
 
+
+public class Terminal {
+    private Session session;
+    private CommandFactory factory;
+    private Scanner scanner;
+
+    public Terminal(Session session) {
+        this.session = session;
+        this.factory = new CommandFactory();
+        this.scanner = new Scanner(System.in);
+    }
+
+    public void iniciar() {
+        while (session.isActiva()) {
+            System.out.print(">> ");
+
+            if (!scanner.hasNextLine()) {
+                break; // Salir si no hay más líneas de entrada
+            }
+
+            String input = scanner.nextLine();
+
+            if (input.trim().isEmpty()) {
+                continue; // Ignorar líneas vacías
+            }
+
+            String[] parts = input.trim().split("\\s+");
+            String commandName = parts[0];
+            String[] args = Arrays.copyOfRange(parts, 1, parts.length);
+
+            Command command = factory.getCommand(commandName);
+            if (command != null) {
+                command.execute(session, args);
+            } else {
+                System.out.println("Comando no reconocido: " + commandName);
+            }
+        }
+    }
 }

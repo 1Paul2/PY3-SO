@@ -1,0 +1,24 @@
+package filesystem.commands.impl;
+
+import filesystem.commands.Command;
+import filesystem.terminal.Session;
+import java.io.IOException;
+
+public class ExitCommand implements Command {
+
+    @Override
+    public void execute(Session session, String[] args) {
+        if (session.getDisk() != null) {
+            try {
+                session.getDisk().close();
+                System.out.println("Disco cerrado correctamente.");
+            } catch (IOException e) {
+                System.err.println("Error al cerrar el disco: " + e.getMessage());
+            }
+        } else {
+            System.out.println("No hay un disco activo para cerrar.");
+        }
+        System.out.println("Saliendo del sistema de archivos...");
+        session.detener();
+    }
+}
