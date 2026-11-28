@@ -41,4 +41,29 @@ public class Disk {
     public void close() throws IOException {
         diskFile.close();
     }
+
+    public SuperBlock getSuperBlock() {
+        return superBlock;
+    }
+
+    /**
+     * Crea un disco nuevo borra lo que hubiera en el archivo,
+     * lo llena de ceros hasta el tamano total y guarda el superbloque en el
+     * bloque 0. Se escribe en trozos de 64 KB para que sea rapido.
+     */
+    public static Disk crear(String ruta, SuperBlock superBlock) throws IOException {
+        Disk disk = new Disk(ruta, superBlock);
+        disk.diskFile.setLength(0);
+
+        byte[] ceros = new byte[64 * 1024];
+        long restante = superBlock.getDiskSize();
+        while (restante > 0) {
+            int cantidad = (int) Math.min(ceros.length, restante);
+            disk.diskFile.write(ceros, 0, cantidad);
+            restante -= cantidad;
+        }
+
+        disk.writeBlock(0, superBlock.toBytes());
+        return disk;
+    }
 }
