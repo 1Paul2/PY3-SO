@@ -1,6 +1,8 @@
 package filesystem.terminal;
 
+import java.io.IOException;
 import java.util.Scanner;
+import filesystem.core.FileSystem;
 
 import filesystem.disk.Disk;
 
@@ -10,6 +12,7 @@ import filesystem.disk.Disk;
  */
 public class Session {
     private Disk disk;
+    private FileSystem fileSystem;
     private boolean activa = true;
 
     // Lector del teclado de esta terminal. Es uno solo y lo comparten la
@@ -26,8 +29,32 @@ public class Session {
         return disk;
     }
 
-    public void setDisk(Disk disk) {
-        this.disk = disk;
+    public FileSystem getFileSystem() {
+        return fileSystem;
+    }
+
+    public void montar(Disk nuevo) throws IOException {
+        try {
+            FileSystem sistema = new FileSystem(nuevo);
+            sistema.inicializarRaiz();
+            disk = nuevo;
+            fileSystem = sistema;
+        } catch (IOException | RuntimeException error) {
+            try {
+                nuevo.close();
+            } catch (IOException cierre) {
+                error.addSuppressed(cierre);
+            }
+            throw error;
+        }
+    }
+
+    public void cerrarDisco() throws IOException {
+        if (disk != null) {
+            disk.close();
+            disk = null;
+            fileSystem = null;
+        }
     }
 
     public boolean isActiva() {

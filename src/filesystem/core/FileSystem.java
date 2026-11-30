@@ -8,11 +8,14 @@ import java.util.Set;
 import filesystem.disk.Bitmap;
 import filesystem.disk.Disk;
 import filesystem.disk.SuperBlock;
+import filesystem.structures.Directory;
 import filesystem.structures.Inode;
 import filesystem.structures.InodeTable;
 
 /** Acceso por i-nodo al contenido y al espacio del volumen. */
 public final class FileSystem {
+    public static final int INODO_RAIZ = 0;
+
     private final Disk disk;
     private final InodeTable inodos;
     private final Bitmap bloques;
@@ -26,6 +29,41 @@ public final class FileSystem {
         inicioDatos = sb.getInicioDatos();
         bloques = new Bitmap(disk, sb.getInicioBitmapBloques(), sb.getTotalBloques());
         inodos = new InodeTable(disk);
+    }
+
+    public synchronized void inicializarRaiz() throws IOException {
+        // Las imagenes del formateador anterior solo contenian el superbloque.
+        if (bloques.ocupados() == 0 && inodos.ocupados() == 0) {
+            for (int bloque = 0; bloque < inicioDatos; bloque++) {
+                bloques.marcar(bloque, true);
+            }
+            bloques.guardar();
+        }
+        for (int bloque = 0; bloque < inicioDatos; bloque++) {
+            if (!bloques.estaOcupado(bloque)) {
+                throw new IOException("Bloque de metadatos sin reservar: " + bloque);
+            }
+        }
+        if (inodos.ocupados() == 0) {
+            inodos.reservar(Inode.Tipo.DIRECTORIO, 0, 0, 077);
+        }
+        leerDirectorio(INODO_RAIZ);
+    }
+
+    public synchronized Directory leerDirectorio(int numero) throws IOException {
+        exigirDirectorio(numero);
+        return Directory.deserializar(leer(numero));
+    }
+
+    public synchronized void guardarDirectorio(int numero, Directory directorio) throws IOException {
+        exigirDirectorio(numero);
+        escribir(numero, directorio.serializar());
+    }
+
+    private void exigirDirectorio(int numero) throws IOException {
+        if (inodos.leer(numero).tipo() != Inode.Tipo.DIRECTORIO) {
+            throw new IOException("El i-nodo " + numero + " no es un directorio");
+        }
     }
 
     public synchronized Inode crear(Inode.Tipo tipo, int duenio, int grupo, int permisos) throws IOException {
@@ -89,6 +127,9 @@ public final class FileSystem {
 
     public synchronized void eliminar(int numero) throws IOException {
         Inode inodo = inodos.leer(numero);
+        if (numero == INODO_RAIZ && inodo.tipo() == Inode.Tipo.DIRECTORIO) {
+            throw new IOException("No se puede eliminar el directorio raiz");
+        }
         int[] datos = bloquesDe(inodo);
         inodos.liberar(numero);
         liberarBloques(datos, inodo.indirecto());

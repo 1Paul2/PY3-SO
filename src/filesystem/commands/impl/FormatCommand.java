@@ -80,15 +80,12 @@ public class FormatCommand implements Command {
             }
         }
 
-        // Cerrar el disco que estuviera abierto antes de crear el nuevo.
-        cerrarDiscoActual(session);
-
         // Crear el disco: archivo lleno de ceros con el MBR en el bloque 0.
         int totalBloques = (int) ((long) tamanioMB * BYTES_POR_MB / tamanioBloque);
         SuperBlock superBlock = new SuperBlock(nombreFS, totalBloques, tamanioBloque);
         try {
-            Disk disk = Disk.crear(ruta, superBlock);
-            session.setDisk(disk);
+            session.cerrarDisco();
+            session.montar(Disk.crear(ruta, superBlock));
         } catch (IOException e) {
             System.out.println("Error al crear el disco: " + e.getMessage());
             return;
@@ -135,19 +132,6 @@ public class FormatCommand implements Command {
             }
         }
         return false;
-    }
-
-    // Cierra el disco abierto en la sesion, si hay uno.
-    private void cerrarDiscoActual(Session session) {
-        if (session.getDisk() == null) {
-            return;
-        }
-        try {
-            session.getDisk().close();
-        } catch (IOException e) {
-            System.out.println("Aviso: no se pudo cerrar el disco anterior: " + e.getMessage());
-        }
-        session.setDisk(null);
     }
 
     // Imprime la configuracion del volumen y en que bloques quedo cada zona.
