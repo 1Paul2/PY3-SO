@@ -1,0 +1,30 @@
+package filesystem.commands.impl;
+
+import java.io.IOException;
+import filesystem.commands.Command;
+import filesystem.core.FileSystem;
+import filesystem.core.PathResolver;
+import filesystem.core.PathResolver.Ubicacion;
+import filesystem.terminal.Session;
+
+public class CdCommand implements Command {
+    @Override
+    public void execute(Session session, String[] args) {
+        if (args.length != 1) {
+            System.out.println("Uso: cd <ruta>");
+            return;
+        }
+        FileSystem fs = session.getFileSystem();
+        if (fs == null) {
+            System.out.println("cd: no hay un disco activo");
+            return;
+        }
+        try {
+            Ubicacion destino = PathResolver.resolver(fs, session.getDirectorioActual(), args[0]);
+            PathResolver.exigirDirectorio(fs, destino);
+            session.setDirectorioActual(destino);
+        } catch (IOException error) {
+            System.out.println("cd: " + error.getMessage());
+        }
+    }
+}
