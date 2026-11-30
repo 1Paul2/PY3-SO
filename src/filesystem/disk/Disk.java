@@ -19,7 +19,8 @@ public class Disk {
     }
 
     // Recibe un bloque n y devuelve un arreglo de bytes con los datos del bloque.
-    public byte[] readBlock(int n) throws IOException {
+    public synchronized byte[] readBlock(int n) throws IOException {
+        validarBloque(n);
         byte[] datos = new byte[superBlock.getTamanioBloque()];
         // Mueve el puntero del archivo al inicio del bloque n y lee los datos en el
         // arreglo.
@@ -29,7 +30,11 @@ public class Disk {
         return datos;
     }
 
-    public void writeBlock(int n, byte[] datos) throws IOException {
+    public synchronized void writeBlock(int n, byte[] datos) throws IOException {
+        validarBloque(n);
+        if (datos.length > superBlock.getTamanioBloque()) {
+            throw new IOException("Los datos exceden el tamano de un bloque");
+        }
         /*
          * Mueve el puntero del archivo al inicio del bloque n y escribe los
          * datos del arreglo en el bloque.
@@ -38,7 +43,13 @@ public class Disk {
         diskFile.write(Arrays.copyOf(datos, superBlock.getTamanioBloque()));
     }
 
-    public void close() throws IOException {
+    private void validarBloque(int n) throws IOException {
+        if (n < 0 || n >= superBlock.getTotalBloques()) {
+            throw new IOException("Bloque fuera del disco: " + n);
+        }
+    }
+
+    public synchronized void close() throws IOException {
         diskFile.close();
     }
 
@@ -53,17 +64,25 @@ public class Disk {
      */
     public static Disk crear(String ruta, SuperBlock superBlock) throws IOException {
         Disk disk = new Disk(ruta, superBlock);
-        disk.diskFile.setLength(0);
+        try {
+            disk.diskFile.setLength(0);
+            disk.diskFile.setLength(superBlock.getDiskSize());
+            disk.writeBlock(0, superBlock.toBytes());
 
-        byte[] ceros = new byte[64 * 1024];
-        long restante = superBlock.getDiskSize();
-        while (restante > 0) {
-            int cantidad = (int) Math.min(ceros.length, restante);
-            disk.diskFile.write(ceros, 0, cantidad);
-            restante -= cantidad;
+            Bitmap bloques = new Bitmap(disk, superBlock.getInicioBitmapBloques(), superBlock.getTotalBloques());
+            for (int bloque = 0; bloque < superBlock.getInicioDatos(); bloque++) {
+                bloques.marcar(bloque, true);
+            }
+            bloques.guardar();
+        } catch (IOException | RuntimeException error) {
+            try {
+                disk.close();
+            } catch (IOException cierre) {
+                error.addSuppressed(cierre);
+            }
+            throw error;
         }
 
-        disk.writeBlock(0, superBlock.toBytes());
         return disk;
     }
 }
