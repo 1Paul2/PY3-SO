@@ -23,6 +23,22 @@ public final class PathResolver {
         }
     }
 
+    public record Destino(Ubicacion padre, String nombre) {
+    }
+
+    public static Destino resolverDestino(FileSystem fs, Ubicacion base, String ruta) throws IOException {
+        int fin = ruta.length();
+        while (fin > 0 && ruta.charAt(fin - 1) == '/') {
+            fin--;
+        }
+        if (fin == 0) {
+            throw new IOException("Falta el nombre de la entrada");
+        }
+        int separador = ruta.lastIndexOf('/', fin - 1);
+        Ubicacion padre = separador < 0 ? base : resolver(fs, base, ruta.substring(0, separador + 1));
+        return new Destino(padre, ruta.substring(separador + 1, fin));
+    }
+
     public static Ubicacion resolver(FileSystem fs, Ubicacion base, String ruta) throws IOException {
         if (ruta.isEmpty()) {
             throw new IOException("La ruta esta vacia");

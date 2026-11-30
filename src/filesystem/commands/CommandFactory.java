@@ -5,6 +5,8 @@ import filesystem.commands.impl.ClearCommand;
 import filesystem.commands.impl.FormatCommand;
 import filesystem.commands.impl.CdCommand;
 import filesystem.commands.impl.PwdCommand;
+import filesystem.commands.impl.MkdirCommand;
+import filesystem.commands.impl.LsCommand;
 import java.util.Map;
 import java.util.HashMap;
 
@@ -17,6 +19,8 @@ public class CommandFactory {
         commandos.put("format", new FormatCommand());
         commandos.put("cd", new CdCommand());
         commandos.put("pwd", new PwdCommand());
+        commandos.put("mkdir", new MkdirCommand());
+        commandos.put("ls", new LsCommand());
     }
 
     public Command getCommand(String commandName) {

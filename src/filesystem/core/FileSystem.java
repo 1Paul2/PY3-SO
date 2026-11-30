@@ -9,6 +9,7 @@ import filesystem.disk.Bitmap;
 import filesystem.disk.Disk;
 import filesystem.disk.SuperBlock;
 import filesystem.structures.Directory;
+import filesystem.structures.DirectoryEntry;
 import filesystem.structures.Inode;
 import filesystem.structures.InodeTable;
 
@@ -63,6 +64,35 @@ public final class FileSystem {
     private void exigirDirectorio(int numero) throws IOException {
         if (inodos.leer(numero).tipo() != Inode.Tipo.DIRECTORIO) {
             throw new IOException("El i-nodo " + numero + " no es un directorio");
+        }
+    }
+
+    public synchronized void crearEntrada(int padre, String nombre, Inode.Tipo tipo,
+            int duenio, int grupo, int permisos) throws IOException {
+        Directory directorio = leerDirectorio(padre);
+        if (directorio.buscar(nombre) != null) {
+            throw new IOException("Ya existe una entrada con ese nombre");
+        }
+        try {
+            DirectoryEntry.validarNombre(nombre);
+        } catch (IllegalArgumentException error) {
+            throw new IOException(error.getMessage(), error);
+        }
+
+        Inode nuevo = crear(tipo, duenio, grupo, permisos);
+        directorio.agregar(new DirectoryEntry(nombre, nuevo.numero()));
+        try {
+            guardarDirectorio(padre, directorio);
+        } catch (IOException error) {
+            try {
+                // La escritura puede fallar al liberar los bloques anteriores, despues de guardar la entrada.
+                if (leerDirectorio(padre).buscar(nombre) == null) {
+                    eliminar(nuevo.numero());
+                }
+            } catch (IOException restauracion) {
+                error.addSuppressed(restauracion);
+            }
+            throw error;
         }
     }
 

@@ -9,8 +9,15 @@ public record DirectoryEntry(String nombre, int inodo) {
     private static final int BYTES_NOMBRE = TAMANIO - Integer.BYTES;
 
     public DirectoryEntry {
+        if (inodo < 0) {
+            throw new IllegalArgumentException("Numero de i-nodo invalido: " + inodo);
+        }
+        validarNombre(nombre);
+    }
+
+    public static void validarNombre(String nombre) {
         int longitud = nombre.getBytes(StandardCharsets.UTF_8).length;
-        if (inodo < 0 || longitud == 0 || longitud >= BYTES_NOMBRE || nombre.indexOf(0) >= 0
+        if (longitud == 0 || longitud >= BYTES_NOMBRE || nombre.indexOf(0) >= 0
                 || nombre.contains("/") || nombre.equals(".") || nombre.equals("..")) {
             throw new IllegalArgumentException("Entrada de directorio invalida: " + nombre);
         }
