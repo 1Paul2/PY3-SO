@@ -3,6 +3,8 @@ package filesystem.commands;
 import filesystem.commands.impl.ExitCommand;
 import filesystem.commands.impl.ClearCommand;
 import filesystem.commands.impl.FormatCommand;
+import filesystem.commands.impl.CdCommand;
+import filesystem.commands.impl.PwdCommand;
 import java.util.Map;
 import java.util.HashMap;
 
@@ -13,6 +15,8 @@ public class CommandFactory {
         commandos.put("exit", new ExitCommand());
         commandos.put("clear", new ClearCommand());
         commandos.put("format", new FormatCommand());
+        commandos.put("cd", new CdCommand());
+        commandos.put("pwd", new PwdCommand());
     }
 
     public Command getCommand(String commandName) {

@@ -3,7 +3,8 @@ package filesystem.terminal;
 import java.io.IOException;
 import java.util.Scanner;
 import filesystem.core.FileSystem;
-
+import filesystem.core.PathResolver;
+import filesystem.core.PathResolver.Ubicacion;
 import filesystem.disk.Disk;
 
 /**
@@ -13,6 +14,7 @@ import filesystem.disk.Disk;
 public class Session {
     private Disk disk;
     private FileSystem fileSystem;
+    private Ubicacion directorioActual = PathResolver.RAIZ;
     private boolean activa = true;
 
     // Lector del teclado de esta terminal. Es uno solo y lo comparten la
@@ -33,12 +35,21 @@ public class Session {
         return fileSystem;
     }
 
+    public Ubicacion getDirectorioActual() {
+        return directorioActual;
+    }
+
+    public void setDirectorioActual(Ubicacion ubicacion) {
+        directorioActual = ubicacion;
+    }
+
     public void montar(Disk nuevo) throws IOException {
         try {
             FileSystem sistema = new FileSystem(nuevo);
             sistema.inicializarRaiz();
             disk = nuevo;
             fileSystem = sistema;
+            directorioActual = PathResolver.RAIZ;
         } catch (IOException | RuntimeException error) {
             try {
                 nuevo.close();
@@ -54,6 +65,7 @@ public class Session {
             disk.close();
             disk = null;
             fileSystem = null;
+            directorioActual = PathResolver.RAIZ;
         }
     }
 
