@@ -1,8 +1,185 @@
 package filesystem.core;
 
-/**
- * Fachada del sistema de archivos: format, mkdir, createFile, read, write, delete, etc. Los comandos solo hablan con esta clase.
- */
-public class FileSystem {
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+import filesystem.disk.Bitmap;
+import filesystem.disk.Disk;
+import filesystem.disk.SuperBlock;
+import filesystem.structures.Inode;
+import filesystem.structures.InodeTable;
 
+/** Acceso por i-nodo al contenido y al espacio del volumen. */
+public final class FileSystem {
+    private final Disk disk;
+    private final InodeTable inodos;
+    private final Bitmap bloques;
+    private final int tamanioBloque;
+    private final int inicioDatos;
+
+    public FileSystem(Disk disk) throws IOException {
+        this.disk = disk;
+        SuperBlock sb = disk.getSuperBlock();
+        tamanioBloque = sb.getTamanioBloque();
+        inicioDatos = sb.getInicioDatos();
+        bloques = new Bitmap(disk, sb.getInicioBitmapBloques(), sb.getTotalBloques());
+        inodos = new InodeTable(disk);
+    }
+
+    public synchronized Inode crear(Inode.Tipo tipo, int duenio, int grupo, int permisos) throws IOException {
+        return inodos.reservar(tipo, duenio, grupo, permisos);
+    }
+
+    public synchronized Inode consultar(int numero) throws IOException {
+        return inodos.leer(numero);
+    }
+
+    public synchronized byte[] leer(int numero) throws IOException {
+        Inode inodo = inodos.leer(numero);
+        int[] indices = bloquesDe(inodo);
+        byte[] contenido = new byte[inodo.tamanio()];
+        int offset = 0;
+        for (int bloque : indices) {
+            int longitud = Math.min(tamanioBloque, contenido.length - offset);
+            System.arraycopy(disk.readBlock(bloque), 0, contenido, offset, longitud);
+            offset += longitud;
+        }
+        return contenido;
+    }
+
+    public synchronized void escribir(int numero, byte[] contenido) throws IOException {
+        int cantidad = bloquesPara(contenido.length);
+        if (cantidad > capacidadEnBloques()) {
+            throw new IOException("El contenido supera la capacidad de un i-nodo");
+        }
+        Inode anterior = inodos.leer(numero);
+        int[] bloquesAnteriores = bloquesDe(anterior);
+        boolean necesitaIndirecto = cantidad > Inode.PUNTEROS_DIRECTOS;
+        int[] reserva = reservarBloques(cantidad + (necesitaIndirecto ? 1 : 0));
+        int indirecto = necesitaIndirecto ? reserva[cantidad] : 0;
+        try {
+            for (int pos = 0; pos < cantidad; pos++) {
+                int inicio = pos * tamanioBloque;
+                int fin = Math.min(inicio + tamanioBloque, contenido.length);
+                disk.writeBlock(reserva[pos], Arrays.copyOfRange(contenido, inicio, fin));
+            }
+            if (necesitaIndirecto) {
+                ByteBuffer indice = ByteBuffer.allocate(tamanioBloque);
+                for (int pos = Inode.PUNTEROS_DIRECTOS; pos < cantidad; pos++) {
+                    indice.putInt(reserva[pos]);
+                }
+                disk.writeBlock(indirecto, indice.array());
+            }
+            bloques.guardar();
+            inodos.guardar(anterior.conContenido(contenido.length, reserva, indirecto));
+        } catch (IOException error) {
+            cambiarBloques(reserva, false);
+            try {
+                inodos.guardar(anterior);
+                bloques.guardar();
+            } catch (IOException restauracion) {
+                error.addSuppressed(restauracion);
+            }
+            throw error;
+        }
+        liberarBloques(bloquesAnteriores, anterior.indirecto());
+    }
+
+    public synchronized void eliminar(int numero) throws IOException {
+        Inode inodo = inodos.leer(numero);
+        int[] datos = bloquesDe(inodo);
+        inodos.liberar(numero);
+        liberarBloques(datos, inodo.indirecto());
+    }
+
+    public synchronized long espacioUsado() {
+        return (long) bloques.ocupados() * tamanioBloque;
+    }
+
+    public synchronized long espacioLibre() {
+        return disk.getSuperBlock().getDiskSize() - espacioUsado();
+    }
+
+    public synchronized int inodosOcupados() {
+        return inodos.ocupados();
+    }
+
+    private int[] reservarBloques(int cantidad) throws IOException {
+        int[] reserva = new int[cantidad];
+        int desde = inicioDatos;
+        for (int pos = 0; pos < cantidad; pos++) {
+            int libre = bloques.buscarLibre(desde);
+            if (libre < 0) {
+                throw new IOException("Espacio insuficiente para guardar el contenido");
+            }
+            reserva[pos] = libre;
+            desde = libre + 1;
+        }
+        cambiarBloques(reserva, true);
+        return reserva;
+    }
+
+    private void liberarBloques(int[] datos, int indirecto) throws IOException {
+        if (datos.length == 0 && indirecto == 0) {
+            return;
+        }
+        cambiarBloques(datos, false);
+        if (indirecto != 0) {
+            bloques.marcar(indirecto, false);
+        }
+        try {
+            bloques.guardar();
+        } catch (IOException error) {
+            cambiarBloques(datos, true);
+            if (indirecto != 0) {
+                bloques.marcar(indirecto, true);
+            }
+            throw error;
+        }
+    }
+
+    private void cambiarBloques(int[] indices, boolean ocupado) {
+        for (int bloque : indices) {
+            bloques.marcar(bloque, ocupado);
+        }
+    }
+
+    private int[] bloquesDe(Inode inodo) throws IOException {
+        int cantidad = bloquesPara(inodo.tamanio());
+        if (inodo.tamanio() < 0 || cantidad > capacidadEnBloques()) {
+            throw new IOException("Tamano invalido en i-nodo " + inodo.numero());
+        }
+        int[] resultado = Arrays.copyOf(inodo.directos(), cantidad);
+        Set<Integer> visitados = new HashSet<>();
+        if (cantidad > Inode.PUNTEROS_DIRECTOS) {
+            validarPuntero(inodo.indirecto(), visitados);
+            ByteBuffer indice = ByteBuffer.wrap(disk.readBlock(inodo.indirecto()));
+            for (int pos = Inode.PUNTEROS_DIRECTOS; pos < cantidad; pos++) {
+                resultado[pos] = indice.getInt();
+            }
+        } else if (inodo.indirecto() != 0) {
+            throw new IOException("Puntero indirecto inesperado en i-nodo " + inodo.numero());
+        }
+        for (int bloque : resultado) {
+            validarPuntero(bloque, visitados);
+        }
+        return resultado;
+    }
+
+    private void validarPuntero(int bloque, Set<Integer> visitados) throws IOException {
+        if (bloque < inicioDatos || bloque >= disk.getSuperBlock().getTotalBloques()
+                || !bloques.estaOcupado(bloque) || !visitados.add(bloque)) {
+            throw new IOException("Puntero de datos invalido: " + bloque);
+        }
+    }
+
+    private int bloquesPara(int bytes) {
+        return (int) ((bytes + (long) tamanioBloque - 1) / tamanioBloque);
+    }
+
+    private int capacidadEnBloques() {
+        return Inode.PUNTEROS_DIRECTOS + tamanioBloque / Integer.BYTES;
+    }
 }
