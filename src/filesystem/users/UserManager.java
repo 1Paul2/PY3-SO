@@ -2,6 +2,7 @@ package filesystem.users;
 
 import java.io.IOException;
 import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -53,6 +54,25 @@ public final class UserManager {
             fs.crearEntrada(FileSystem.INODO_RAIZ, "root", Inode.Tipo.DIRECTORIO, 0, 0, 070);
             guardar(new Registro(List.of(root), List.of(grupo)));
         }
+    }
+
+    public User autenticar(String nombre, char[] contrasena) throws IOException {
+        for (User usuario : cargar().usuarios()) {
+            if (!usuario.getNombreUsuario().equals(nombre)) {
+                continue;
+            }
+            try {
+                String hash = Passwords.calcularHash(contrasena, usuario.getSalt());
+                if (MessageDigest.isEqual(hash.getBytes(StandardCharsets.US_ASCII),
+                        usuario.getHashContrasena().getBytes(StandardCharsets.US_ASCII))) {
+                    return usuario;
+                }
+                return null;
+            } catch (GeneralSecurityException | IllegalArgumentException error) {
+                throw new IOException("No se pudo verificar la contrasena", error);
+            }
+        }
+        return null;
     }
 
     public Registro cargar() throws IOException {

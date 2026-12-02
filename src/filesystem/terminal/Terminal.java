@@ -10,6 +10,7 @@ public class Terminal {
     private Session session;
     private CommandFactory factory;
     private Scanner scanner;
+    private final Prompt prompt = new Prompt();
 
     public Terminal(Session session) {
         this.session = session;
@@ -20,7 +21,7 @@ public class Terminal {
 
     public void iniciar() {
         while (session.isActiva()) {
-            System.out.print(">> ");
+            System.out.print(prompt.mostrar(session));
 
             if (!scanner.hasNextLine()) {
                 break; // Salir si no hay más líneas de entrada
