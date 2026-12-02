@@ -1,6 +1,7 @@
 package filesystem.users;
 
 import java.io.IOException;
+import java.security.GeneralSecurityException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -25,6 +26,32 @@ public final class UserManager {
         public Registro {
             usuarios = List.copyOf(usuarios);
             grupos = List.copyOf(grupos);
+        }
+    }
+
+    public void inicializarRoot(char[] contrasena) throws IOException {
+        if (contrasena.length == 0) {
+            throw new IllegalArgumentException("La contrasena de root no puede estar vacia");
+        }
+        synchronized (fs) {
+            Registro actual = cargar();
+            if (!actual.usuarios().isEmpty() || !actual.grupos().isEmpty()) {
+                throw new IOException("El registro de cuentas ya fue inicializado");
+            }
+
+            String sal = Passwords.generarSal();
+            String hash;
+            try {
+                hash = Passwords.calcularHash(contrasena, sal);
+            } catch (GeneralSecurityException error) {
+                throw new IOException("No se pudo proteger la contrasena de root", error);
+            }
+
+            User root = new User(0, "root", "root", 0, "/root", hash, sal);
+            Group grupo = new Group(0, "root");
+            grupo.agregarMiembro(root.getNombreUsuario());
+            fs.crearEntrada(FileSystem.INODO_RAIZ, "root", Inode.Tipo.DIRECTORIO, 0, 0, 070);
+            guardar(new Registro(List.of(root), List.of(grupo)));
         }
     }
 

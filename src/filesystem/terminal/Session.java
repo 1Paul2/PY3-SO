@@ -1,6 +1,7 @@
 package filesystem.terminal;
 
 import java.io.IOException;
+import java.io.Console;
 import java.util.Scanner;
 import filesystem.core.FileSystem;
 import filesystem.core.PathResolver;
@@ -21,7 +22,16 @@ public class Session {
     // terminal y los comandos que piden datos (como format): si cada uno
     // creara su propio Scanner, uno podria quedarse con lo que escribio el
     // usuario para el otro.
-    private final Scanner entrada = new Scanner(System.in);
+    private final Console consola = System.console();
+    private final Scanner entrada = consola == null ? new Scanner(System.in) : new Scanner(consola.reader());
+
+    public char[] leerContrasena(String mensaje) {
+        if (consola != null) {
+            return consola.readPassword("%s", mensaje);
+        }
+        System.out.print(mensaje);
+        return entrada.hasNextLine() ? entrada.nextLine().toCharArray() : null;
+    }
 
     public Scanner getEntrada() {
         return entrada;
