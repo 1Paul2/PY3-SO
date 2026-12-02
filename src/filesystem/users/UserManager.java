@@ -10,6 +10,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import filesystem.core.FileSystem;
+import filesystem.structures.Directory;
 import filesystem.structures.DirectoryEntry;
 import filesystem.structures.Inode;
 
@@ -53,6 +54,105 @@ public final class UserManager {
             grupo.agregarMiembro(root.getNombreUsuario());
             fs.crearEntrada(FileSystem.INODO_RAIZ, "root", Inode.Tipo.DIRECTORIO, 0, 0, 070);
             guardar(new Registro(List.of(root), List.of(grupo)));
+        }
+    }
+
+    public void crearGrupo(String nombre) throws IOException {
+        validarNombreNuevo(nombre);
+        synchronized (fs) {
+            Registro actual = cargar();
+            List<Group> grupos = new ArrayList<>(actual.grupos());
+            grupos.add(nuevoGrupo(grupos, nombre));
+            guardar(new Registro(actual.usuarios(), grupos));
+        }
+    }
+
+    public void crearUsuario(String nombre, String nombreCompleto, String grupo, char[] contrasena)
+            throws IOException {
+        validarNombreNuevo(nombre);
+        validarCampo(nombreCompleto);
+        if (nombreCompleto.isBlank() || contrasena.length == 0) {
+            throw new IllegalArgumentException("El nombre completo y la contrasena son obligatorios");
+        }
+
+        synchronized (fs) {
+            Registro actual = cargar();
+            List<User> usuarios = new ArrayList<>(actual.usuarios());
+            if (usuarios.stream().anyMatch(usuario -> usuario.getNombreUsuario().equals(nombre))) {
+                throw new IOException("El usuario ya existe: " + nombre);
+            }
+
+            List<Group> grupos = new ArrayList<>(actual.grupos());
+            Group principal;
+            if (grupo == null) {
+                principal = nuevoGrupo(grupos, nombre);
+                grupos.add(principal);
+            } else {
+                principal = grupos.stream().filter(elemento -> elemento.getNombre().equals(grupo))
+                        .findFirst().orElseThrow(() -> new IOException("El grupo no existe: " + grupo));
+            }
+
+            int uid = Math.incrementExact(usuarios.stream().mapToInt(User::getUid).max().orElse(0));
+            String sal = Passwords.generarSal();
+            String hash;
+            try {
+                hash = Passwords.calcularHash(contrasena, sal);
+            } catch (GeneralSecurityException error) {
+                throw new IOException("No se pudo proteger la contrasena", error);
+            }
+            usuarios.add(new User(uid, nombre, nombreCompleto, principal.getGid(), "/user/" + nombre, hash, sal));
+            principal.agregarMiembro(nombre);
+            Registro nuevo = new Registro(usuarios, grupos);
+            validar(nuevo);
+
+            int padre = obtenerDirectorioUsuarios();
+            fs.crearEntrada(padre, nombre, Inode.Tipo.DIRECTORIO, uid, principal.getGid(), 070);
+            try {
+                guardar(nuevo);
+            } catch (IOException error) {
+                revertirHomeSiNoSeGuardo(padre, nombre, error);
+                throw error;
+            }
+        }
+    }
+
+    private int obtenerDirectorioUsuarios() throws IOException {
+        int raiz = FileSystem.INODO_RAIZ;
+        DirectoryEntry entrada = fs.leerDirectorio(raiz).buscar("user");
+        if (entrada == null) {
+            fs.crearEntrada(raiz, "user", Inode.Tipo.DIRECTORIO, 0, 0, 075);
+            entrada = fs.leerDirectorio(raiz).buscar("user");
+        }
+        return entrada.inodo();
+    }
+
+    private void revertirHomeSiNoSeGuardo(int padre, String nombre, IOException error) {
+        try {
+            // La escritura puede fallar al liberar bloques despues de guardar el registro.
+            if (cargar().usuarios().stream().noneMatch(usuario -> usuario.getNombreUsuario().equals(nombre))) {
+                Directory directorio = fs.leerDirectorio(padre);
+                DirectoryEntry home = directorio.eliminar(nombre);
+                fs.guardarDirectorio(padre, directorio);
+                fs.eliminar(home.inodo());
+            }
+        } catch (IOException restauracion) {
+            error.addSuppressed(restauracion);
+        }
+    }
+
+    private static Group nuevoGrupo(List<Group> grupos, String nombre) throws IOException {
+        if (grupos.stream().anyMatch(grupo -> grupo.getNombre().equals(nombre))) {
+            throw new IOException("El grupo ya existe: " + nombre);
+        }
+        int gid = Math.incrementExact(grupos.stream().mapToInt(Group::getGid).max().orElse(0));
+        return new Group(gid, nombre);
+    }
+
+    private static void validarNombreNuevo(String nombre) {
+        validarNombre(nombre);
+        DirectoryEntry.validarNombre(nombre);
+        if (nombre.chars().anyMatch(Character::isWhitespace)) {
+            throw new IllegalArgumentException("El nombre no puede contener espacios");
         }
     }
 

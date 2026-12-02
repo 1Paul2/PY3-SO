@@ -10,6 +10,8 @@ import filesystem.commands.impl.LsCommand;
 import filesystem.commands.impl.TouchCommand;
 import filesystem.commands.impl.SuCommand;
 import filesystem.commands.impl.WhoamiCommand;
+import filesystem.commands.impl.GroupaddCommand;
+import filesystem.commands.impl.UseraddCommand;
 import java.util.Map;
 import java.util.HashMap;
 
@@ -27,6 +29,8 @@ public class CommandFactory {
         commandos.put("touch", new TouchCommand());
         commandos.put("su", new SuCommand());
         commandos.put("whoami", new WhoamiCommand());
+        commandos.put("groupadd", new GroupaddCommand());
+        commandos.put("useradd", new UseraddCommand());
     }
 
     public Command getCommand(String commandName) {
