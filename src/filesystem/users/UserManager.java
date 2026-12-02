@@ -1,8 +1,153 @@
 package filesystem.users;
 
-/**
- * Administra usuarios y grupos (useradd, groupadd, passwd, su) y los guarda en el disco.
- */
-public class UserManager {
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Set;
+import filesystem.core.FileSystem;
+import filesystem.structures.DirectoryEntry;
+import filesystem.structures.Inode;
 
+/** Guarda usuarios y grupos juntos, en un archivo interno del volumen. */
+public final class UserManager {
+    private static final String ARCHIVO = ".usuarios";
+    private static final String CABECERA = "PY3-USUARIOS-1";
+    private final FileSystem fs;
+
+    public UserManager(FileSystem fs) {
+        this.fs = fs;
+    }
+
+    public record Registro(List<User> usuarios, List<Group> grupos) {
+        public Registro {
+            usuarios = List.copyOf(usuarios);
+            grupos = List.copyOf(grupos);
+        }
+    }
+
+    public Registro cargar() throws IOException {
+        synchronized (fs) {
+            DirectoryEntry entrada = buscarArchivo();
+            if (entrada == null) {
+                return new Registro(List.of(), List.of());
+            }
+            byte[] datos = fs.leer(exigirArchivo(entrada));
+            if (datos.length == 0) {
+                return new Registro(List.of(), List.of());
+            }
+
+            Iterator<String> lineas = new String(datos, StandardCharsets.UTF_8).lines().iterator();
+            if (!lineas.next().equals(CABECERA)) {
+                throw new IOException("Formato del registro de usuarios desconocido");
+            }
+            List<User> usuarios = new ArrayList<>();
+            List<Group> grupos = new ArrayList<>();
+            try {
+                while (lineas.hasNext()) {
+                    String linea = lineas.next();
+                    if (linea.startsWith("G:")) {
+                        grupos.add(Group.desdeLinea(linea.substring(2)));
+                    } else if (linea.startsWith("U:") && lineas.hasNext()) {
+                        String usuario = linea.substring(2);
+                        String sombra = lineas.next();
+                        if (!sombra.startsWith("S:") || !sombra.substring(2).split(":", -1)[0]
+                                .equals(usuario.split(":", -1)[0])) {
+                            throw new IllegalArgumentException("Credencial sin usuario correspondiente");
+                        }
+                        usuarios.add(User.desdeLineas(usuario, sombra.substring(2)));
+                    } else {
+                        throw new IllegalArgumentException("Tipo de registro invalido");
+                    }
+                }
+                Registro registro = new Registro(usuarios, grupos);
+                validar(registro);
+                return registro;
+            } catch (IllegalArgumentException error) {
+                throw new IOException("Registro de usuarios o grupos invalido", error);
+            }
+        }
+    }
+
+    public void guardar(Registro registro) throws IOException {
+        validar(registro);
+        StringBuilder texto = new StringBuilder(CABECERA).append('\n');
+        for (Group grupo : registro.grupos()) {
+            texto.append("G:").append(grupo.toLineaGroup()).append('\n');
+        }
+        for (User usuario : registro.usuarios()) {
+            texto.append("U:").append(usuario.toLineaPasswd()).append('\n');
+            texto.append("S:").append(usuario.toLineaShadow()).append('\n');
+        }
+        byte[] datos = texto.toString().getBytes(StandardCharsets.UTF_8);
+
+        synchronized (fs) {
+            DirectoryEntry entrada = buscarArchivo();
+            if (entrada == null) {
+                fs.crearEntrada(FileSystem.INODO_RAIZ, ARCHIVO, Inode.Tipo.ARCHIVO, 0, 0, 060);
+                entrada = buscarArchivo();
+            }
+            fs.escribir(exigirArchivo(entrada), datos);
+        }
+    }
+
+    private DirectoryEntry buscarArchivo() throws IOException {
+        return fs.leerDirectorio(FileSystem.INODO_RAIZ).buscar(ARCHIVO);
+    }
+
+    private int exigirArchivo(DirectoryEntry entrada) throws IOException {
+        Inode inodo = fs.consultar(entrada.inodo());
+        if (inodo.tipo() != Inode.Tipo.ARCHIVO || inodo.duenio() != 0
+                || inodo.grupo() != 0 || inodo.permisos() != 060) {
+            throw new IOException("La entrada reservada " + ARCHIVO + " no es un registro de cuentas");
+        }
+        return entrada.inodo();
+    }
+
+    private static void validar(Registro registro) {
+        Set<Integer> gids = new HashSet<>();
+        Set<String> nombresGrupos = new HashSet<>();
+        for (Group grupo : registro.grupos()) {
+            validarNombre(grupo.getNombre());
+            if (grupo.getGid() < 0 || !gids.add(grupo.getGid()) || !nombresGrupos.add(grupo.getNombre())) {
+                throw new IllegalArgumentException("ID invalido o grupo duplicado");
+            }
+        }
+
+        Set<Integer> uids = new HashSet<>();
+        Set<String> nombresUsuarios = new HashSet<>();
+        for (User usuario : registro.usuarios()) {
+            validarNombre(usuario.getNombreUsuario());
+            validarCampo(usuario.getNombreCompleto());
+            validarCampo(usuario.getHome());
+            validarCampo(usuario.getHashContrasena());
+            validarCampo(usuario.getSalt());
+            if (usuario.getUid() < 0 || !uids.add(usuario.getUid()) || !nombresUsuarios.add(usuario.getNombreUsuario())
+                    || !gids.contains(usuario.getGid())) {
+                throw new IllegalArgumentException("Usuario duplicado, ID invalido o grupo principal inexistente");
+            }
+        }
+        for (Group grupo : registro.grupos()) {
+            for (String miembro : grupo.getMiembros()) {
+                if (!nombresUsuarios.contains(miembro)) {
+                    throw new IllegalArgumentException("El grupo contiene un usuario inexistente");
+                }
+            }
+        }
+    }
+
+    private static void validarNombre(String nombre) {
+        validarCampo(nombre);
+        if (nombre.isBlank() || nombre.contains(",")) {
+            throw new IllegalArgumentException("Nombre de usuario o grupo invalido");
+        }
+    }
+
+    private static void validarCampo(String texto) {
+        if (texto == null || texto.indexOf(':') >= 0 || texto.indexOf('\n') >= 0 || texto.indexOf('\r') >= 0) {
+            throw new IllegalArgumentException("Campo de usuario invalido");
+        }
+    }
 }
