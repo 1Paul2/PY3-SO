@@ -8,6 +8,11 @@ import filesystem.commands.impl.PwdCommand;
 import filesystem.commands.impl.MkdirCommand;
 import filesystem.commands.impl.LsCommand;
 import filesystem.commands.impl.TouchCommand;
+import filesystem.commands.impl.SuCommand;
+import filesystem.commands.impl.WhoamiCommand;
+import filesystem.commands.impl.GroupaddCommand;
+import filesystem.commands.impl.UseraddCommand;
+import filesystem.commands.impl.PasswdCommand;
 import java.util.Map;
 import java.util.HashMap;
 
@@ -23,6 +28,11 @@ public class CommandFactory {
         commandos.put("mkdir", new MkdirCommand());
         commandos.put("ls", new LsCommand());
         commandos.put("touch", new TouchCommand());
+        commandos.put("su", new SuCommand());
+        commandos.put("whoami", new WhoamiCommand());
+        commandos.put("groupadd", new GroupaddCommand());
+        commandos.put("useradd", new UseraddCommand());
+        commandos.put("passwd", new PasswdCommand());
     }
 
     public Command getCommand(String commandName) {
