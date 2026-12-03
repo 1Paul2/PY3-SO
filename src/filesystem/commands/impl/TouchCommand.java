@@ -7,6 +7,7 @@ import filesystem.core.PathResolver;
 import filesystem.core.PathResolver.Destino;
 import filesystem.structures.Inode;
 import filesystem.terminal.Session;
+import filesystem.users.User;
 
 public class TouchCommand implements Command {
     @Override
@@ -20,6 +21,11 @@ public class TouchCommand implements Command {
             System.out.println("touch: no hay un disco activo");
             return;
         }
+        User usuario = session.getUsuarioActual();
+        if (usuario == null) {
+            System.out.println("touch: no hay una sesion de usuario activa");
+            return;
+        }
 
         String ruta = args[0];
         if (ruta.endsWith("/")) {
@@ -28,7 +34,10 @@ public class TouchCommand implements Command {
         }
         try {
             Destino destino = PathResolver.resolverDestino(fs, session.getDirectorioActual(), ruta);
-            fs.crearEntrada(destino.padre().inodo(), destino.nombre(), Inode.Tipo.ARCHIVO, 0, 0, 064);
+            // El archivo nuevo es de quien lo crea y de su grupo principal.
+            // Permisos 64: el dueno puede leer y escribir y su grupo solo leer.
+            fs.crearEntrada(destino.padre().inodo(), destino.nombre(), Inode.Tipo.ARCHIVO,
+                    usuario.getUid(), usuario.getGid(), 064);
             System.out.println("Archivo creado");
         } catch (IOException error) {
             System.out.println("touch: " + ruta + ": " + error.getMessage());
