@@ -55,6 +55,18 @@ public final class Permisos {
         return (digito & permiso) == permiso;
     }
 
+    // Convierte los permisos a texto como lo muestra Linux: 075 -> "rwxr-x".
+    // Las tres primeras letras son del dueno y las tres siguientes del grupo.
+    public static String texto(int permisos) {
+        return letras(digitoDuenio(permisos)) + letras(digitoGrupo(permisos));
+    }
+
+    private static String letras(int digito) {
+        return ((digito & LEER) != 0 ? "r" : "-")
+                + ((digito & ESCRIBIR) != 0 ? "w" : "-")
+                + ((digito & EJECUTAR) != 0 ? "x" : "-");
+    }
+
     // Igual que tiene(), pero si no hay permiso lanza el error para que el comando lo muestre.
     public static void exigir(Session session, Inode inodo, int permiso) throws IOException {
         if (!tiene(session, inodo, permiso)) {
