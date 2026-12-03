@@ -8,6 +8,7 @@ import filesystem.core.PathResolver;
 import filesystem.core.PathResolver.Ubicacion;
 import filesystem.structures.Inode;
 import filesystem.terminal.Session;
+import filesystem.users.Permisos;
 import filesystem.users.Group;
 import filesystem.users.User;
 import filesystem.users.UserManager;
@@ -55,6 +56,7 @@ public class ChgrpCommand implements Command {
             }
 
             Ubicacion destino = PathResolver.resolver(fs, session.getDirectorioActual(), ruta);
+            Permisos.exigirCamino(session, fs, destino);
             int reservado = manager.inodoDelRegistro();
             if (destino.inodo() == reservado) {
                 System.out.println("chgrp: " + ruta + " es un archivo reservado del sistema");

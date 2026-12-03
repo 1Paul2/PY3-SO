@@ -1,6 +1,8 @@
 package filesystem.users;
 
 import java.io.IOException;
+import filesystem.core.FileSystem;
+import filesystem.core.PathResolver.Ubicacion;
 import filesystem.structures.Inode;
 import filesystem.terminal.Session;
 
@@ -65,6 +67,15 @@ public final class Permisos {
         return ((digito & LEER) != 0 ? "r" : "-")
                 + ((digito & ESCRIBIR) != 0 ? "w" : "-")
                 + ((digito & EJECUTAR) != 0 ? "x" : "-");
+    }
+
+    // Revisa que el usuario pueda entrar (1) a cada carpeta del camino hasta la ubicacion,
+    // sin contar la ubicacion misma. Para llegar a /user/ana/docs hay que poder pasar por
+    // /, /user y /user/ana, aunque docs tenga permisos abiertos.
+    public static void exigirCamino(Session session, FileSystem fs, Ubicacion ubicacion) throws IOException {
+        for (Ubicacion carpeta = ubicacion.padre(); carpeta != null; carpeta = carpeta.padre()) {
+            exigir(session, fs.consultar(carpeta.inodo()), EJECUTAR);
+        }
     }
 
     // Igual que tiene(), pero si no hay permiso lanza el error para que el comando lo muestre.

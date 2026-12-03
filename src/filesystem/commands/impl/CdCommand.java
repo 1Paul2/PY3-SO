@@ -23,7 +23,9 @@ public class CdCommand implements Command {
         try {
             Ubicacion destino = PathResolver.resolver(fs, session.getDirectorioActual(), args[0]);
             PathResolver.exigirDirectorio(fs, destino);
-            // Entrar a una carpeta requiere el permiso de ejecucion (1) sobre ella.
+            // Entrar a una carpeta requiere el permiso de ejecucion (1) sobre ella
+            // y sobre cada carpeta del camino.
+            Permisos.exigirCamino(session, fs, destino);
             Permisos.exigir(session, fs.consultar(destino.inodo()), Permisos.EJECUTAR);
             session.setDirectorioActual(destino);
         } catch (IOException error) {

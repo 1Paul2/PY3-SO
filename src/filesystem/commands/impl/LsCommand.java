@@ -55,7 +55,8 @@ public class LsCommand implements Command {
     private void listar(Session session, FileSystem fs, Ubicacion inicio, boolean recursivo,
             Map<Integer, String> duenios, Map<Integer, String> grupos) throws IOException {
         PathResolver.exigirDirectorio(fs, inicio);
-        // Ver el contenido de una carpeta requiere el permiso de lectura (4) sobre ella.
+        // Ver el contenido de una carpeta requiere poder llegar a ella y el permiso de lectura (4) sobre ella.
+        Permisos.exigirCamino(session, fs, inicio);
         Permisos.exigir(session, fs.consultar(inicio.inodo()), Permisos.LEER);
         ArrayDeque<Ubicacion> pendientes = new ArrayDeque<>();
         Set<Integer> visitados = new HashSet<>();

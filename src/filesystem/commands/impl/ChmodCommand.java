@@ -7,6 +7,7 @@ import filesystem.core.PathResolver;
 import filesystem.core.PathResolver.Ubicacion;
 import filesystem.structures.Inode;
 import filesystem.terminal.Session;
+import filesystem.users.Permisos;
 import filesystem.users.User;
 import filesystem.users.UserManager;
 
@@ -42,6 +43,7 @@ public class ChmodCommand implements Command {
 
         try {
             Ubicacion destino = PathResolver.resolver(fs, session.getDirectorioActual(), args[1]);
+            Permisos.exigirCamino(session, fs, destino);
             if (destino.inodo() == new UserManager(fs).inodoDelRegistro()) {
                 System.out.println("chmod: " + args[1] + " es un archivo reservado del sistema");
                 return;
