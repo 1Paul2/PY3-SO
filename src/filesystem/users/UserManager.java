@@ -156,6 +156,41 @@ public final class UserManager {
         }
     }
 
+    public void cambiarContrasena(User actor, String nombre, char[] actual, char[] nueva) throws IOException {
+        if (!actor.isRoot() && !actor.getNombreUsuario().equals(nombre)) {
+            throw new IOException("Solo root puede cambiar la contrasena de otro usuario");
+        }
+        if (nueva.length == 0) {
+            throw new IOException("La contrasena no puede estar vacia");
+        }
+
+        synchronized (fs) {
+            Registro registro = cargar();
+            List<User> usuarios = new ArrayList<>(registro.usuarios());
+            for (int i = 0; i < usuarios.size(); i++) {
+                User usuario = usuarios.get(i);
+                if (!usuario.getNombreUsuario().equals(nombre)) {
+                    continue;
+                }
+                if (actor.getUid() == usuario.getUid()
+                        && (actual == null || autenticar(nombre, actual) == null)) {
+                    throw new IOException("La contrasena actual es incorrecta");
+                }
+                String sal = Passwords.generarSal();
+                try {
+                    String hash = Passwords.calcularHash(nueva, sal);
+                    usuarios.set(i, new User(usuario.getUid(), nombre, usuario.getNombreCompleto(),
+                            usuario.getGid(), usuario.getHome(), hash, sal));
+                } catch (GeneralSecurityException error) {
+                    throw new IOException("No se pudo proteger la contrasena", error);
+                }
+                guardar(new Registro(usuarios, registro.grupos()));
+                return;
+            }
+            throw new IOException("El usuario no existe: " + nombre);
+        }
+    }
+
     public User autenticar(String nombre, char[] contrasena) throws IOException {
         for (User usuario : cargar().usuarios()) {
             if (!usuario.getNombreUsuario().equals(nombre)) {

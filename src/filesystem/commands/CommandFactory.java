@@ -12,6 +12,7 @@ import filesystem.commands.impl.SuCommand;
 import filesystem.commands.impl.WhoamiCommand;
 import filesystem.commands.impl.GroupaddCommand;
 import filesystem.commands.impl.UseraddCommand;
+import filesystem.commands.impl.PasswdCommand;
 import java.util.Map;
 import java.util.HashMap;
 
@@ -31,6 +32,7 @@ public class CommandFactory {
         commandos.put("whoami", new WhoamiCommand());
         commandos.put("groupadd", new GroupaddCommand());
         commandos.put("useradd", new UseraddCommand());
+        commandos.put("passwd", new PasswdCommand());
     }
 
     public Command getCommand(String commandName) {
