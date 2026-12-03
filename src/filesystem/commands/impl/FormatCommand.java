@@ -94,6 +94,10 @@ public class FormatCommand implements Command {
             session.montar(Disk.crear(ruta, superBlock));
             try {
                 new UserManager(session.getFileSystem()).inicializarRoot(contrasena);
+                // Deja a root con la sesion iniciada y lo lleva a su HOME (/root):
+                // quien formatea el disco es el administrador y sigue trabajando como root.
+                // Se hace antes del finally, que borra la contrasena de la memoria.
+                session.cambiarUsuario("root", contrasena);
             } catch (IOException error) {
                 try {
                     session.cerrarDisco();
