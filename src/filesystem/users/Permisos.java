@@ -1,0 +1,64 @@
+package filesystem.users;
+
+import java.io.IOException;
+import filesystem.structures.Inode;
+import filesystem.terminal.Session;
+
+/**
+ * Regla de proteccion de archivos (Silberschatz, seccion 13.4): cada archivo
+ * tiene un dueno, un grupo y dos digitos de permisos, uno para el dueno y otro
+ * para el grupo. Cada digito es la suma de 4 (leer), 2 (escribir) y 1
+ * (ejecutar; en una carpeta significa poder entrar a ella).
+ *
+ * Los permisos se guardan en octal: en 075 el 7 es del dueno y el 5 del grupo.
+ * Como cada digito octal ocupa 3 bits, el del dueno se obtiene corriendo 3 bits
+ * a la derecha (>> 3) y el del grupo quedandose con los ultimos 3 bits (& 7).
+ */
+public final class Permisos {
+    public static final int LEER = 4;
+    public static final int ESCRIBIR = 2;
+    public static final int EJECUTAR = 1;
+
+    private Permisos() {
+    }
+
+    public static int digitoDuenio(int permisos) {
+        return (permisos >> 3) & 7;
+    }
+
+    public static int digitoGrupo(int permisos) {
+        return permisos & 7;
+    }
+
+    // Dice si el usuario de la sesion tiene el permiso pedido sobre el i-nodo.
+    // Se puede pedir mas de uno a la vez sumandolos (ESCRIBIR | EJECUTAR): hacen falta todos.
+    // - root siempre tiene permiso.
+    // - Si es el dueno, se usa el digito del dueno.
+    // - Si no, y pertenece al grupo del archivo, se usa el digito del grupo.
+    // - Si no es ninguna de las dos cosas, no tiene ningun permiso.
+    public static boolean tiene(Session session, Inode inodo, int permiso) throws IOException {
+        User usuario = session.getUsuarioActual();
+        if (usuario == null) {
+            return false;
+        }
+        if (usuario.isRoot()) {
+            return true;
+        }
+        int digito;
+        if (inodo.duenio() == usuario.getUid()) {
+            digito = digitoDuenio(inodo.permisos());
+        } else if (session.perteneceAGrupo(inodo.grupo())) {
+            digito = digitoGrupo(inodo.permisos());
+        } else {
+            digito = 0;
+        }
+        return (digito & permiso) == permiso;
+    }
+
+    // Igual que tiene(), pero si no hay permiso lanza el error para que el comando lo muestre.
+    public static void exigir(Session session, Inode inodo, int permiso) throws IOException {
+        if (!tiene(session, inodo, permiso)) {
+            throw new IOException("Permiso denegado");
+        }
+    }
+}

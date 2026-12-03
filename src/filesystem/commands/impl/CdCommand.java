@@ -6,6 +6,7 @@ import filesystem.core.FileSystem;
 import filesystem.core.PathResolver;
 import filesystem.core.PathResolver.Ubicacion;
 import filesystem.terminal.Session;
+import filesystem.users.Permisos;
 
 public class CdCommand implements Command {
     @Override
@@ -22,6 +23,8 @@ public class CdCommand implements Command {
         try {
             Ubicacion destino = PathResolver.resolver(fs, session.getDirectorioActual(), args[0]);
             PathResolver.exigirDirectorio(fs, destino);
+            // Entrar a una carpeta requiere el permiso de ejecucion (1) sobre ella.
+            Permisos.exigir(session, fs.consultar(destino.inodo()), Permisos.EJECUTAR);
             session.setDirectorioActual(destino);
         } catch (IOException error) {
             System.out.println("cd: " + error.getMessage());

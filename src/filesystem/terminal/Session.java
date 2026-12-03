@@ -7,6 +7,7 @@ import filesystem.core.FileSystem;
 import filesystem.core.PathResolver;
 import filesystem.core.PathResolver.Ubicacion;
 import filesystem.disk.Disk;
+import filesystem.users.Group;
 import filesystem.users.User;
 import filesystem.users.UserManager;
 
@@ -58,6 +59,23 @@ public class Session {
 
     public User getUsuarioActual() {
         return usuarioActual;
+    }
+
+    // Dice si el usuario actual pertenece a un grupo: porque es su grupo principal
+    // o porque aparece en la lista de miembros de ese grupo (por ejemplo, users).
+    public boolean perteneceAGrupo(int gid) throws IOException {
+        if (usuarioActual == null) {
+            return false;
+        }
+        if (usuarioActual.getGid() == gid) {
+            return true;
+        }
+        for (Group grupo : new UserManager(fileSystem).cargar().grupos()) {
+            if (grupo.getGid() == gid) {
+                return grupo.esMiembro(usuarioActual.getNombreUsuario());
+            }
+        }
+        return false;
     }
 
     public boolean cambiarUsuario(String nombre, char[] contrasena) throws IOException {

@@ -11,6 +11,7 @@ import filesystem.core.PathResolver.Ubicacion;
 import filesystem.structures.DirectoryEntry;
 import filesystem.structures.Inode;
 import filesystem.terminal.Session;
+import filesystem.users.Permisos;
 
 public class LsCommand implements Command {
     @Override
@@ -30,14 +31,16 @@ public class LsCommand implements Command {
         try {
             Ubicacion base = session.getDirectorioActual();
             Ubicacion inicio = args.length > inicioRuta ? PathResolver.resolver(fs, base, args[inicioRuta]) : base;
-            listar(fs, inicio, recursivo);
+            listar(session, fs, inicio, recursivo);
         } catch (IOException error) {
             System.out.println("ls: " + error.getMessage());
         }
     }
 
-    private void listar(FileSystem fs, Ubicacion inicio, boolean recursivo) throws IOException {
+    private void listar(Session session, FileSystem fs, Ubicacion inicio, boolean recursivo) throws IOException {
         PathResolver.exigirDirectorio(fs, inicio);
+        // Ver el contenido de una carpeta requiere el permiso de lectura (4) sobre ella.
+        Permisos.exigir(session, fs.consultar(inicio.inodo()), Permisos.LEER);
         ArrayDeque<Ubicacion> pendientes = new ArrayDeque<>();
         Set<Integer> visitados = new HashSet<>();
         pendientes.add(inicio);
@@ -49,6 +52,11 @@ public class LsCommand implements Command {
             }
             if (recursivo) {
                 System.out.println(directorio.rutaAbsoluta() + ":");
+                // En ls -R, una subcarpeta que no se puede leer se avisa y se salta.
+                if (!Permisos.tiene(session, fs.consultar(directorio.inodo()), Permisos.LEER)) {
+                    System.out.println("ls: " + directorio.rutaAbsoluta() + ": Permiso denegado");
+                    continue;
+                }
             }
             for (DirectoryEntry entrada : fs.leerDirectorio(directorio.inodo()).listar()) {
                 boolean esDirectorio = fs.consultar(entrada.inodo()).tipo() == Inode.Tipo.DIRECTORIO;
