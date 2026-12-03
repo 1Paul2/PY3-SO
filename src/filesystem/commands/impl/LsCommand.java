@@ -2,7 +2,9 @@ package filesystem.commands.impl;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import filesystem.commands.Command;
 import filesystem.core.FileSystem;
@@ -11,6 +13,10 @@ import filesystem.core.PathResolver.Ubicacion;
 import filesystem.structures.DirectoryEntry;
 import filesystem.structures.Inode;
 import filesystem.terminal.Session;
+import filesystem.users.Group;
+import filesystem.users.Permisos;
+import filesystem.users.User;
+import filesystem.users.UserManager;
 
 public class LsCommand implements Command {
     @Override
@@ -30,14 +36,28 @@ public class LsCommand implements Command {
         try {
             Ubicacion base = session.getDirectorioActual();
             Ubicacion inicio = args.length > inicioRuta ? PathResolver.resolver(fs, base, args[inicioRuta]) : base;
-            listar(fs, inicio, recursivo);
+            // Se leen los usuarios y grupos una sola vez, para mostrar nombres en vez de numeros.
+            UserManager.Registro registro = new UserManager(fs).cargar();
+            Map<Integer, String> duenios = new HashMap<>();
+            for (User usuario : registro.usuarios()) {
+                duenios.put(usuario.getUid(), usuario.getNombreUsuario());
+            }
+            Map<Integer, String> grupos = new HashMap<>();
+            for (Group grupo : registro.grupos()) {
+                grupos.put(grupo.getGid(), grupo.getNombre());
+            }
+            listar(session, fs, inicio, recursivo, duenios, grupos);
         } catch (IOException error) {
             System.out.println("ls: " + error.getMessage());
         }
     }
 
-    private void listar(FileSystem fs, Ubicacion inicio, boolean recursivo) throws IOException {
+    private void listar(Session session, FileSystem fs, Ubicacion inicio, boolean recursivo,
+            Map<Integer, String> duenios, Map<Integer, String> grupos) throws IOException {
         PathResolver.exigirDirectorio(fs, inicio);
+        // Ver el contenido de una carpeta requiere poder llegar a ella y el permiso de lectura (4) sobre ella.
+        Permisos.exigirCamino(session, fs, inicio);
+        Permisos.exigir(session, fs.consultar(inicio.inodo()), Permisos.LEER);
         ArrayDeque<Ubicacion> pendientes = new ArrayDeque<>();
         Set<Integer> visitados = new HashSet<>();
         pendientes.add(inicio);
@@ -49,10 +69,22 @@ public class LsCommand implements Command {
             }
             if (recursivo) {
                 System.out.println(directorio.rutaAbsoluta() + ":");
+                // En ls -R, una subcarpeta que no se puede leer se avisa y se salta.
+                if (!Permisos.tiene(session, fs.consultar(directorio.inodo()), Permisos.LEER)) {
+                    System.out.println("ls: " + directorio.rutaAbsoluta() + ": Permiso denegado");
+                    continue;
+                }
             }
             for (DirectoryEntry entrada : fs.leerDirectorio(directorio.inodo()).listar()) {
-                boolean esDirectorio = fs.consultar(entrada.inodo()).tipo() == Inode.Tipo.DIRECTORIO;
-                System.out.println((esDirectorio ? "[DIR] " : "[ARCHIVO] ") + entrada.nombre());
+                Inode inodo = fs.consultar(entrada.inodo());
+                boolean esDirectorio = inodo.tipo() == Inode.Tipo.DIRECTORIO;
+                // Tipo, permisos, dueno, grupo y nombre. Si un id no tiene nombre se muestra el numero.
+                System.out.println(String.format("%-10s %s  %-8s %-8s %s",
+                        esDirectorio ? "[DIR]" : "[ARCHIVO]",
+                        Permisos.texto(inodo.permisos()),
+                        duenios.getOrDefault(inodo.duenio(), String.valueOf(inodo.duenio())),
+                        grupos.getOrDefault(inodo.grupo(), String.valueOf(inodo.grupo())),
+                        entrada.nombre()));
                 if (recursivo && esDirectorio) {
                     pendientes.addLast(new Ubicacion(entrada.inodo(), entrada.nombre(), directorio));
                 }

@@ -13,6 +13,9 @@ import filesystem.commands.impl.WhoamiCommand;
 import filesystem.commands.impl.GroupaddCommand;
 import filesystem.commands.impl.UseraddCommand;
 import filesystem.commands.impl.PasswdCommand;
+import filesystem.commands.impl.ChmodCommand;
+import filesystem.commands.impl.ChownCommand;
+import filesystem.commands.impl.ChgrpCommand;
 import java.util.Map;
 import java.util.HashMap;
 
@@ -33,6 +36,9 @@ public class CommandFactory {
         commandos.put("groupadd", new GroupaddCommand());
         commandos.put("useradd", new UseraddCommand());
         commandos.put("passwd", new PasswdCommand());
+        commandos.put("chmod", new ChmodCommand());
+        commandos.put("chown", new ChownCommand());
+        commandos.put("chgrp", new ChgrpCommand());
     }
 
     public Command getCommand(String commandName) {

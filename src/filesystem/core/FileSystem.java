@@ -2,8 +2,11 @@ package filesystem.core;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import filesystem.disk.Bitmap;
 import filesystem.disk.Disk;
@@ -102,6 +105,36 @@ public final class FileSystem {
 
     public synchronized Inode consultar(int numero) throws IOException {
         return inodos.leer(numero);
+    }
+
+    // Cambia el dueno, el grupo y los permisos de un i-nodo y lo guarda en la tabla de i-nodos.
+    // Quien llama decide que valores cambian; los demas se pasan tal como estaban.
+    public synchronized void cambiarAtributos(int numero, int duenio, int grupo, int permisos) throws IOException {
+        Inode actual = inodos.leer(numero);
+        inodos.guardar(actual.conAtributos(duenio, grupo, permisos));
+    }
+
+    // Devuelve el i-nodo inicial y, si es una carpeta, todos los que estan dentro de ella
+    // en cualquier nivel (recorrido por niveles). Lo usan chown -R y chgrp -R.
+    // El conjunto de visitados evita repetir un i-nodo que aparezca en dos carpetas.
+    public synchronized List<Integer> recorrer(int inicio) throws IOException {
+        List<Integer> resultado = new ArrayList<>();
+        Set<Integer> visitados = new HashSet<>();
+        ArrayDeque<Integer> pendientes = new ArrayDeque<>();
+        pendientes.add(inicio);
+        while (!pendientes.isEmpty()) {
+            int numero = pendientes.removeFirst();
+            if (!visitados.add(numero)) {
+                continue;
+            }
+            resultado.add(numero);
+            if (inodos.leer(numero).tipo() == Inode.Tipo.DIRECTORIO) {
+                for (DirectoryEntry entrada : leerDirectorio(numero).listar()) {
+                    pendientes.addLast(entrada.inodo());
+                }
+            }
+        }
+        return resultado;
     }
 
     public synchronized byte[] leer(int numero) throws IOException {

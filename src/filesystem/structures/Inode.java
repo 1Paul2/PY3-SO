@@ -36,6 +36,13 @@ public record Inode(int numero, Tipo tipo, int duenio, int grupo, int permisos,
                 tamanio, enlaces, Arrays.copyOf(bloques, PUNTEROS_DIRECTOS), bloqueIndirecto);
     }
 
+    // Devuelve una copia del i-nodo con otro dueno, grupo y permisos (lo usan chown, chgrp y chmod).
+    // El contenido y las fechas quedan iguales: cambiar quien puede usar el archivo no lo modifica.
+    public Inode conAtributos(int nuevoDuenio, int nuevoGrupo, int nuevosPermisos) {
+        return new Inode(numero, tipo, nuevoDuenio, nuevoGrupo, nuevosPermisos, creado, modificado,
+                tamanio, enlaces, directos, indirecto);
+    }
+
     byte[] serializar() {
         ByteBuffer buffer = ByteBuffer.allocate(SuperBlock.TAMANIO_INODO);
         buffer.putInt(tipo == Tipo.ARCHIVO ? 1 : 2);
