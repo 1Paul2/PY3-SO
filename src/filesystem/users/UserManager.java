@@ -294,6 +294,14 @@ public final class UserManager {
         }
     }
 
+    // Numero de i-nodo del archivo donde se guardan las cuentas, o -1 si todavia no existe.
+    // chmod, chown y chgrp lo usan para no modificarlo: si cambia su dueno o sus permisos,
+    // el disco deja de aceptarlo como registro de cuentas.
+    public int inodoDelRegistro() throws IOException {
+        DirectoryEntry entrada = buscarArchivo();
+        return entrada == null ? -1 : entrada.inodo();
+    }
+
     private DirectoryEntry buscarArchivo() throws IOException {
         return fs.leerDirectorio(FileSystem.INODO_RAIZ).buscar(ARCHIVO);
     }
