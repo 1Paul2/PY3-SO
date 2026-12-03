@@ -104,6 +104,13 @@ public final class FileSystem {
         return inodos.leer(numero);
     }
 
+    // Cambia el dueno, el grupo y los permisos de un i-nodo y lo guarda en la tabla de i-nodos.
+    // Quien llama decide que valores cambian; los demas se pasan tal como estaban.
+    public synchronized void cambiarAtributos(int numero, int duenio, int grupo, int permisos) throws IOException {
+        Inode actual = inodos.leer(numero);
+        inodos.guardar(actual.conAtributos(duenio, grupo, permisos));
+    }
+
     public synchronized byte[] leer(int numero) throws IOException {
         Inode inodo = inodos.leer(numero);
         int[] indices = bloquesDe(inodo);
