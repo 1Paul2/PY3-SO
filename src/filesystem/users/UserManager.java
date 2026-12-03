@@ -18,6 +18,11 @@ import filesystem.structures.Inode;
 public final class UserManager {
     private static final String ARCHIVO = ".usuarios";
     private static final String CABECERA = "PY3-USUARIOS-1";
+    // Grupo comun al que pertenecen todos los usuarios. Los permisos solo tienen
+    // dos digitos (dueno y grupo), asi que las carpetas compartidas como / y /user
+    // usan este grupo para que cualquier usuario pueda entrar a ellas.
+    public static final String GRUPO_USUARIOS = "users";
+    public static final int GID_USUARIOS = 1;
     private final FileSystem fs;
 
     public UserManager(FileSystem fs) {
@@ -52,8 +57,13 @@ public final class UserManager {
             User root = new User(0, "root", "root", 0, "/root", hash, sal);
             Group grupo = new Group(0, "root");
             grupo.agregarMiembro(root.getNombreUsuario());
+            Group usuarios = new Group(GID_USUARIOS, GRUPO_USUARIOS);
+            usuarios.agregarMiembro(root.getNombreUsuario());
             fs.crearEntrada(FileSystem.INODO_RAIZ, "root", Inode.Tipo.DIRECTORIO, 0, 0, 070);
-            guardar(new Registro(List.of(root), List.of(grupo)));
+            // La raiz queda de root y del grupo users: root puede todo (7) y los
+            // demas usuarios pueden listarla y entrar, pero no crear nada en ella (5).
+            fs.cambiarAtributos(FileSystem.INODO_RAIZ, 0, GID_USUARIOS, 075);
+            guardar(new Registro(List.of(root), List.of(grupo, usuarios)));
         }
     }
 
@@ -102,10 +112,17 @@ public final class UserManager {
             }
             usuarios.add(new User(uid, nombre, nombreCompleto, principal.getGid(), "/user/" + nombre, hash, sal));
             principal.agregarMiembro(nombre);
+            // Todo usuario nuevo entra tambien al grupo users, para poder usar / y /user.
+            // Un disco formateado antes de existir este grupo simplemente no lo tiene.
+            Group comun = grupos.stream().filter(elemento -> elemento.getNombre().equals(GRUPO_USUARIOS))
+                    .findFirst().orElse(null);
+            if (comun != null) {
+                comun.agregarMiembro(nombre);
+            }
             Registro nuevo = new Registro(usuarios, grupos);
             validar(nuevo);
 
-            int padre = obtenerDirectorioUsuarios();
+            int padre = obtenerDirectorioUsuarios(comun == null ? 0 : comun.getGid());
             fs.crearEntrada(padre, nombre, Inode.Tipo.DIRECTORIO, uid, principal.getGid(), 070);
             try {
                 guardar(nuevo);
@@ -116,11 +133,13 @@ public final class UserManager {
         }
     }
 
-    private int obtenerDirectorioUsuarios() throws IOException {
+    // Devuelve la carpeta /user y la crea si todavia no existe.
+    // Se crea del grupo users para que todos los usuarios puedan entrar a ella.
+    private int obtenerDirectorioUsuarios(int gidUsuarios) throws IOException {
         int raiz = FileSystem.INODO_RAIZ;
         DirectoryEntry entrada = fs.leerDirectorio(raiz).buscar("user");
         if (entrada == null) {
-            fs.crearEntrada(raiz, "user", Inode.Tipo.DIRECTORIO, 0, 0, 075);
+            fs.crearEntrada(raiz, "user", Inode.Tipo.DIRECTORIO, 0, gidUsuarios, 075);
             entrada = fs.leerDirectorio(raiz).buscar("user");
         }
         return entrada.inodo();
