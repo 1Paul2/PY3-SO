@@ -28,8 +28,15 @@ public class NoteEditor {
 
     private final List<String> lineas = new ArrayList<>();
     private boolean modificado;
+    // Si el usuario puede leer pero no escribir, solo se deja ver el texto (:p) y salir.
+    private final boolean soloLectura;
 
     public NoteEditor(String contenido) {
+        this(contenido, false);
+    }
+
+    public NoteEditor(String contenido, boolean soloLectura) {
+        this.soloLectura = soloLectura;
         if (!contenido.isEmpty()) {
             lineas.addAll(contenido.lines().toList());
         }
@@ -43,14 +50,17 @@ public class NoteEditor {
     // Muestra el archivo y lee comandos hasta que el usuario sale.
     // Devuelve true si hay que guardar: hubo cambios y el usuario respondio que si.
     public boolean editar(Scanner entrada, String nombre) {
-        System.out.println("--- note: " + nombre + " (:h ayuda, :x o ^X salir) ---");
+        System.out.println("--- note: " + nombre + (soloLectura ? " [solo lectura]" : "")
+                + " (:h ayuda, :x o ^X salir) ---");
         mostrar();
         while (entrada.hasNextLine()) {
             String linea = entrada.nextLine();
             if (esSalida(linea)) {
                 return preguntarGuardar(entrada);
             }
-            if (linea.startsWith(":")) {
+            if (soloLectura && !linea.equals(":p") && !linea.equals(":h")) {
+                System.out.println("Solo lectura: no tiene permiso para modificar este archivo");
+            } else if (linea.startsWith(":")) {
                 ejecutar(linea);
             } else {
                 lineas.add(linea);

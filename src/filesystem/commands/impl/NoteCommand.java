@@ -42,6 +42,7 @@ public class NoteCommand implements Command {
             Destino destino;
             int numero;
             String contenido;
+            boolean soloLectura;
             synchronized (fs) {
                 destino = PathResolver.resolverDestino(fs, session.getDirectorioActual(), ruta, session);
                 Permisos.exigirCamino(session, fs, destino.padre());
@@ -53,11 +54,14 @@ public class NoteCommand implements Command {
                             Permisos.ESCRIBIR | Permisos.EJECUTAR);
                     numero = -1;
                     contenido = "";
+                    soloLectura = false;
                 } else {
                     Permisos.exigir(session, fs.consultar(destino.padre().inodo()), Permisos.EJECUTAR);
                     Inode inodo = fs.consultar(entrada.inodo());
-                    // Editar es leer el contenido (4) y poder guardarlo despues (2).
-                    Permisos.exigir(session, inodo, Permisos.LEER | Permisos.ESCRIBIR);
+                    // Para abrirlo basta con poder leer (4). Si ademas puede escribir (2),
+                    // lo edita; si no, lo ve en modo de solo lectura.
+                    Permisos.exigir(session, inodo, Permisos.LEER);
+                    soloLectura = !Permisos.tiene(session, inodo, Permisos.ESCRIBIR);
                     numero = inodo.numero();
                     // El archivo queda en la tabla de archivos abiertos mientras se edita.
                     apertura = fs.abrirArchivo(numero);
@@ -67,9 +71,9 @@ public class NoteCommand implements Command {
 
             // La edicion ocurre fuera del bloque synchronized: mientras el usuario
             // escribe, las demas terminales pueden seguir usando el disco.
-            NoteEditor editor = new NoteEditor(contenido);
+            NoteEditor editor = new NoteEditor(contenido, soloLectura);
             if (!editor.editar(session.getEntrada(), ruta)) {
-                System.out.println("No se guardaron cambios");
+                System.out.println(soloLectura ? "Archivo cerrado" : "No se guardaron cambios");
                 return;
             }
             byte[] datos = editor.contenido().getBytes(StandardCharsets.UTF_8);
