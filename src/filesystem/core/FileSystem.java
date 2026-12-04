@@ -15,12 +15,14 @@ import filesystem.structures.Directory;
 import filesystem.structures.DirectoryEntry;
 import filesystem.structures.Inode;
 import filesystem.structures.InodeTable;
+import filesystem.structures.OpenFileTable;
 
 /** Acceso por i-nodo al contenido y al espacio del volumen. */
 public final class FileSystem {
     public static final int INODO_RAIZ = 0;
 
     private final Disk disk;
+    private final OpenFileTable archivosAbiertos = new OpenFileTable();
     private final InodeTable inodos;
     private final Bitmap bloques;
     private final int tamanioBloque;
@@ -99,6 +101,98 @@ public final class FileSystem {
         }
     }
 
+    public synchronized void moverEntrada(int padreOrigen, String nombreOrigen, int padreDestino,
+            String nombreDestino) throws IOException {
+        Directory origen = leerDirectorio(padreOrigen);
+        DirectoryEntry entrada = origen.buscar(nombreOrigen);
+        if (entrada == null) {
+            throw new IOException("No existe la entrada de origen: " + nombreOrigen);
+        }
+        boolean mismaCarpeta = padreOrigen == padreDestino;
+        Directory destino = mismaCarpeta ? origen : leerDirectorio(padreDestino);
+        if (mismaCarpeta && nombreOrigen.equals(nombreDestino)) {
+            return;
+        }
+        if (destino.buscar(nombreDestino) != null) {
+            throw new IOException("Ya existe una entrada de destino: " + nombreDestino);
+        }
+        DirectoryEntry nueva = new DirectoryEntry(nombreDestino, entrada.inodo());
+        if (mismaCarpeta) {
+            origen.eliminar(nombreOrigen);
+            origen.agregar(nueva);
+            guardarDirectorio(padreOrigen, origen);
+            return;
+        }
+
+        destino.agregar(nueva);
+        try {
+            // Primero se enlaza el destino para que el i-nodo siempre tenga una entrada.
+            guardarDirectorio(padreDestino, destino);
+            origen.eliminar(nombreOrigen);
+            guardarDirectorio(padreOrigen, origen);
+        } catch (IOException error) {
+            try {
+                Directory guardado = leerDirectorio(padreDestino);
+                if (leerDirectorio(padreOrigen).buscar(nombreOrigen) != null
+                        && guardado.eliminar(nombreDestino) != null) {
+                    guardarDirectorio(padreDestino, guardado);
+                }
+            } catch (IOException restauracion) {
+                error.addSuppressed(restauracion);
+            }
+            throw error;
+        }
+    }
+
+    public synchronized void enlazarArchivo(int numero, int padre, String nombre) throws IOException {
+        Inode archivo = inodos.leer(numero);
+        if (archivo.tipo() != Inode.Tipo.ARCHIVO) {
+            throw new IOException("Solo se pueden enlazar archivos");
+        }
+        if (archivo.enlaces() < 1 || archivo.enlaces() == Integer.MAX_VALUE) {
+            throw new IOException("Cantidad de enlaces invalida o agotada");
+        }
+        Directory directorio = leerDirectorio(padre);
+        directorio.agregar(new DirectoryEntry(nombre, numero));
+        inodos.guardar(archivo.conEnlaces(archivo.enlaces() + 1));
+        try {
+            guardarDirectorio(padre, directorio);
+        } catch (IOException error) {
+            try {
+                // Un fallo al liberar bloques anteriores puede ocurrir despues de publicar la entrada.
+                if (leerDirectorio(padre).buscar(nombre) == null) {
+                    inodos.guardar(archivo);
+                }
+            } catch (IOException restauracion) {
+                error.addSuppressed(restauracion);
+            }
+            throw error;
+        }
+    }
+
+    public synchronized void borrarEntrada(int padre, String nombre) throws IOException {
+        Directory directorio = leerDirectorio(padre);
+        DirectoryEntry entrada = directorio.buscar(nombre);
+        if (entrada == null) {
+            throw new IOException("No existe la entrada: " + nombre);
+        }
+        Inode inodo = inodos.leer(entrada.inodo());
+        if (inodo.numero() == INODO_RAIZ || (inodo.tipo() == Inode.Tipo.DIRECTORIO
+                && !leerDirectorio(inodo.numero()).listar().isEmpty())) {
+            throw new IOException("No se puede eliminar la raiz ni un directorio con entradas");
+        }
+        if (inodo.enlaces() == 1 && archivosAbiertos.estaAbierto(inodo.numero())) {
+            throw new IOException("No se puede borrar el ultimo enlace de un archivo abierto");
+        }
+        directorio.eliminar(nombre);
+        guardarDirectorio(padre, directorio);
+        if (inodo.enlaces() > 1) {
+            inodos.guardar(inodo.conEnlaces(inodo.enlaces() - 1));
+        } else {
+            eliminar(inodo.numero());
+        }
+    }
+
     public synchronized Inode crear(Inode.Tipo tipo, int duenio, int grupo, int permisos) throws IOException {
         return inodos.reservar(tipo, duenio, grupo, permisos);
     }
@@ -135,6 +229,17 @@ public final class FileSystem {
             }
         }
         return resultado;
+    }
+
+    public synchronized OpenFileTable.Apertura abrirArchivo(int numero) throws IOException {
+        if (inodos.leer(numero).tipo() != Inode.Tipo.ARCHIVO) {
+            throw new IOException("La ruta no corresponde a un archivo");
+        }
+        return archivosAbiertos.abrir(numero);
+    }
+
+    public int cantidadArchivosAbiertos() {
+        return archivosAbiertos.cantidadArchivos();
     }
 
     public synchronized byte[] leer(int numero) throws IOException {
