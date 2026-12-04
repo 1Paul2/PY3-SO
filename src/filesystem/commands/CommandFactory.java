@@ -16,6 +16,7 @@ import filesystem.commands.impl.PasswdCommand;
 import filesystem.commands.impl.ChmodCommand;
 import filesystem.commands.impl.ChownCommand;
 import filesystem.commands.impl.ChgrpCommand;
+import filesystem.commands.impl.MvCommand;
 import java.util.Map;
 import java.util.HashMap;
 
@@ -39,6 +40,7 @@ public class CommandFactory {
         commandos.put("chmod", new ChmodCommand());
         commandos.put("chown", new ChownCommand());
         commandos.put("chgrp", new ChgrpCommand());
+        commandos.put("mv", new MvCommand());
     }
 
     public Command getCommand(String commandName) {

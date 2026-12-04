@@ -99,6 +99,49 @@ public final class FileSystem {
         }
     }
 
+    public synchronized void moverEntrada(int padreOrigen, String nombreOrigen, int padreDestino,
+            String nombreDestino) throws IOException {
+        Directory origen = leerDirectorio(padreOrigen);
+        DirectoryEntry entrada = origen.buscar(nombreOrigen);
+        if (entrada == null) {
+            throw new IOException("No existe la entrada de origen: " + nombreOrigen);
+        }
+        boolean mismaCarpeta = padreOrigen == padreDestino;
+        Directory destino = mismaCarpeta ? origen : leerDirectorio(padreDestino);
+        if (mismaCarpeta && nombreOrigen.equals(nombreDestino)) {
+            return;
+        }
+        if (destino.buscar(nombreDestino) != null) {
+            throw new IOException("Ya existe una entrada de destino: " + nombreDestino);
+        }
+        DirectoryEntry nueva = new DirectoryEntry(nombreDestino, entrada.inodo());
+        if (mismaCarpeta) {
+            origen.eliminar(nombreOrigen);
+            origen.agregar(nueva);
+            guardarDirectorio(padreOrigen, origen);
+            return;
+        }
+
+        destino.agregar(nueva);
+        try {
+            // Primero se enlaza el destino para que el i-nodo siempre tenga una entrada.
+            guardarDirectorio(padreDestino, destino);
+            origen.eliminar(nombreOrigen);
+            guardarDirectorio(padreOrigen, origen);
+        } catch (IOException error) {
+            try {
+                Directory guardado = leerDirectorio(padreDestino);
+                if (leerDirectorio(padreOrigen).buscar(nombreOrigen) != null
+                        && guardado.eliminar(nombreDestino) != null) {
+                    guardarDirectorio(padreDestino, guardado);
+                }
+            } catch (IOException restauracion) {
+                error.addSuppressed(restauracion);
+            }
+            throw error;
+        }
+    }
+
     public synchronized Inode crear(Inode.Tipo tipo, int duenio, int grupo, int permisos) throws IOException {
         return inodos.reservar(tipo, duenio, grupo, permisos);
     }

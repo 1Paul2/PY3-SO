@@ -5,6 +5,8 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import filesystem.structures.DirectoryEntry;
 import filesystem.structures.Inode;
+import filesystem.terminal.Session;
+import filesystem.users.Permisos;
 
 /** Recorre las entradas de directorio del disco para resolver una ruta. */
 public final class PathResolver {
@@ -27,6 +29,11 @@ public final class PathResolver {
     }
 
     public static Destino resolverDestino(FileSystem fs, Ubicacion base, String ruta) throws IOException {
+        return resolverDestino(fs, base, ruta, null);
+    }
+
+    public static Destino resolverDestino(FileSystem fs, Ubicacion base, String ruta, Session session)
+            throws IOException {
         int fin = ruta.length();
         while (fin > 0 && ruta.charAt(fin - 1) == '/') {
             fin--;
@@ -35,11 +42,16 @@ public final class PathResolver {
             throw new IOException("Falta el nombre de la entrada");
         }
         int separador = ruta.lastIndexOf('/', fin - 1);
-        Ubicacion padre = separador < 0 ? base : resolver(fs, base, ruta.substring(0, separador + 1));
+        Ubicacion padre = separador < 0 ? base : resolver(fs, base, ruta.substring(0, separador + 1), session);
         return new Destino(padre, ruta.substring(separador + 1, fin));
     }
 
     public static Ubicacion resolver(FileSystem fs, Ubicacion base, String ruta) throws IOException {
+        return resolver(fs, base, ruta, null);
+    }
+
+    public static Ubicacion resolver(FileSystem fs, Ubicacion base, String ruta, Session session)
+            throws IOException {
         if (ruta.isEmpty()) {
             throw new IOException("La ruta esta vacia");
         }
@@ -50,6 +62,9 @@ public final class PathResolver {
                 continue;
             }
             exigirDirectorio(fs, actual);
+            if (session != null) {
+                Permisos.exigir(session, fs.consultar(actual.inodo()), Permisos.EJECUTAR);
+            }
             switch (nombre) {
                 case "." -> { }
                 case ".." -> {
@@ -68,6 +83,9 @@ public final class PathResolver {
         }
         if (ruta.endsWith("/")) {
             exigirDirectorio(fs, actual);
+            if (session != null) {
+                Permisos.exigir(session, fs.consultar(actual.inodo()), Permisos.EJECUTAR);
+            }
         }
         return actual;
     }
