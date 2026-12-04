@@ -43,6 +43,11 @@ public record Inode(int numero, Tipo tipo, int duenio, int grupo, int permisos,
                 tamanio, enlaces, directos, indirecto);
     }
 
+    public Inode conEnlaces(int nuevosEnlaces) {
+        return new Inode(numero, tipo, duenio, grupo, permisos, creado, modificado,
+                tamanio, nuevosEnlaces, directos, indirecto);
+    }
+
     byte[] serializar() {
         ByteBuffer buffer = ByteBuffer.allocate(SuperBlock.TAMANIO_INODO);
         buffer.putInt(tipo == Tipo.ARCHIVO ? 1 : 2);

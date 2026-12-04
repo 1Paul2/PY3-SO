@@ -142,6 +142,32 @@ public final class FileSystem {
         }
     }
 
+    public synchronized void enlazarArchivo(int numero, int padre, String nombre) throws IOException {
+        Inode archivo = inodos.leer(numero);
+        if (archivo.tipo() != Inode.Tipo.ARCHIVO) {
+            throw new IOException("Solo se pueden enlazar archivos");
+        }
+        if (archivo.enlaces() < 1 || archivo.enlaces() == Integer.MAX_VALUE) {
+            throw new IOException("Cantidad de enlaces invalida o agotada");
+        }
+        Directory directorio = leerDirectorio(padre);
+        directorio.agregar(new DirectoryEntry(nombre, numero));
+        inodos.guardar(archivo.conEnlaces(archivo.enlaces() + 1));
+        try {
+            guardarDirectorio(padre, directorio);
+        } catch (IOException error) {
+            try {
+                // Un fallo al liberar bloques anteriores puede ocurrir despues de publicar la entrada.
+                if (leerDirectorio(padre).buscar(nombre) == null) {
+                    inodos.guardar(archivo);
+                }
+            } catch (IOException restauracion) {
+                error.addSuppressed(restauracion);
+            }
+            throw error;
+        }
+    }
+
     public synchronized void borrarEntrada(int padre, String nombre) throws IOException {
         Directory directorio = leerDirectorio(padre);
         DirectoryEntry entrada = directorio.buscar(nombre);
@@ -155,7 +181,11 @@ public final class FileSystem {
         }
         directorio.eliminar(nombre);
         guardarDirectorio(padre, directorio);
-        eliminar(inodo.numero());
+        if (inodo.enlaces() > 1) {
+            inodos.guardar(inodo.conEnlaces(inodo.enlaces() - 1));
+        } else {
+            eliminar(inodo.numero());
+        }
     }
 
     public synchronized Inode crear(Inode.Tipo tipo, int duenio, int grupo, int permisos) throws IOException {
