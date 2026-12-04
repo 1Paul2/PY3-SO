@@ -142,6 +142,22 @@ public final class FileSystem {
         }
     }
 
+    public synchronized void borrarEntrada(int padre, String nombre) throws IOException {
+        Directory directorio = leerDirectorio(padre);
+        DirectoryEntry entrada = directorio.buscar(nombre);
+        if (entrada == null) {
+            throw new IOException("No existe la entrada: " + nombre);
+        }
+        Inode inodo = inodos.leer(entrada.inodo());
+        if (inodo.numero() == INODO_RAIZ || (inodo.tipo() == Inode.Tipo.DIRECTORIO
+                && !leerDirectorio(inodo.numero()).listar().isEmpty())) {
+            throw new IOException("No se puede eliminar la raiz ni un directorio con entradas");
+        }
+        directorio.eliminar(nombre);
+        guardarDirectorio(padre, directorio);
+        eliminar(inodo.numero());
+    }
+
     public synchronized Inode crear(Inode.Tipo tipo, int duenio, int grupo, int permisos) throws IOException {
         return inodos.reservar(tipo, duenio, grupo, permisos);
     }
