@@ -23,6 +23,7 @@ import filesystem.commands.impl.LnCommand;
 import filesystem.commands.impl.CatCommand;
 import filesystem.commands.impl.LessCommand;
 import filesystem.commands.impl.ViewFilesOpenCommand;
+import filesystem.commands.impl.NoteCommand;
 import java.util.Map;
 import java.util.HashMap;
 
@@ -52,6 +53,7 @@ public class CommandFactory {
         commandos.put("ln", new LnCommand());
         commandos.put("cat", new CatCommand());
         commandos.put("less", new LessCommand());
+        commandos.put("note", new NoteCommand());
         Command viewFilesOpen = new ViewFilesOpenCommand();
         commandos.put("viewFilesOpen", viewFilesOpen);
         commandos.put("viewFileOpen", viewFilesOpen);
