@@ -21,6 +21,8 @@ import filesystem.commands.impl.RmCommand;
 import filesystem.commands.impl.WhereisCommand;
 import filesystem.commands.impl.LnCommand;
 import filesystem.commands.impl.CatCommand;
+import filesystem.commands.impl.LessCommand;
+import filesystem.commands.impl.ViewFilesOpenCommand;
 import java.util.Map;
 import java.util.HashMap;
 
@@ -49,6 +51,10 @@ public class CommandFactory {
         commandos.put("whereis", new WhereisCommand());
         commandos.put("ln", new LnCommand());
         commandos.put("cat", new CatCommand());
+        commandos.put("less", new LessCommand());
+        Command viewFilesOpen = new ViewFilesOpenCommand();
+        commandos.put("viewFilesOpen", viewFilesOpen);
+        commandos.put("viewFileOpen", viewFilesOpen);
     }
 
     public Command getCommand(String commandName) {
