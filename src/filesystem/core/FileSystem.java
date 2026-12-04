@@ -15,12 +15,14 @@ import filesystem.structures.Directory;
 import filesystem.structures.DirectoryEntry;
 import filesystem.structures.Inode;
 import filesystem.structures.InodeTable;
+import filesystem.structures.OpenFileTable;
 
 /** Acceso por i-nodo al contenido y al espacio del volumen. */
 public final class FileSystem {
     public static final int INODO_RAIZ = 0;
 
     private final Disk disk;
+    private final OpenFileTable archivosAbiertos = new OpenFileTable();
     private final InodeTable inodos;
     private final Bitmap bloques;
     private final int tamanioBloque;
@@ -179,6 +181,9 @@ public final class FileSystem {
                 && !leerDirectorio(inodo.numero()).listar().isEmpty())) {
             throw new IOException("No se puede eliminar la raiz ni un directorio con entradas");
         }
+        if (inodo.enlaces() == 1 && archivosAbiertos.estaAbierto(inodo.numero())) {
+            throw new IOException("No se puede borrar el ultimo enlace de un archivo abierto");
+        }
         directorio.eliminar(nombre);
         guardarDirectorio(padre, directorio);
         if (inodo.enlaces() > 1) {
@@ -224,6 +229,17 @@ public final class FileSystem {
             }
         }
         return resultado;
+    }
+
+    public synchronized OpenFileTable.Apertura abrirArchivo(int numero) throws IOException {
+        if (inodos.leer(numero).tipo() != Inode.Tipo.ARCHIVO) {
+            throw new IOException("La ruta no corresponde a un archivo");
+        }
+        return archivosAbiertos.abrir(numero);
+    }
+
+    public int cantidadArchivosAbiertos() {
+        return archivosAbiertos.cantidadArchivos();
     }
 
     public synchronized byte[] leer(int numero) throws IOException {

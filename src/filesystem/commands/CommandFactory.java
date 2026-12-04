@@ -20,6 +20,7 @@ import filesystem.commands.impl.MvCommand;
 import filesystem.commands.impl.RmCommand;
 import filesystem.commands.impl.WhereisCommand;
 import filesystem.commands.impl.LnCommand;
+import filesystem.commands.impl.CatCommand;
 import java.util.Map;
 import java.util.HashMap;
 
@@ -47,6 +48,7 @@ public class CommandFactory {
         commandos.put("rm", new RmCommand());
         commandos.put("whereis", new WhereisCommand());
         commandos.put("ln", new LnCommand());
+        commandos.put("cat", new CatCommand());
     }
 
     public Command getCommand(String commandName) {
