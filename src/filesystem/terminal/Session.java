@@ -2,6 +2,8 @@ package filesystem.terminal;
 
 import java.io.IOException;
 import java.io.Console;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Scanner;
 import filesystem.core.FileSystem;
@@ -34,8 +36,33 @@ public class Session {
     // terminal y los comandos que piden datos (como format): si cada uno
     // creara su propio Scanner, uno podria quedarse con lo que escribio el
     // usuario para el otro.
-    private final Console consola = System.console();
-    private final Scanner entrada = consola == null ? new Scanner(System.in) : new Scanner(consola.reader());
+    private final Console consola;
+    private final Scanner entrada;
+    // La terminal principal es la que abrio el programa: es la unica que puede
+    // formatear y la que cierra el disco al salir.
+    private final boolean principal;
+
+    // Terminal principal: lee del teclado de la consola donde se ejecuto el programa.
+    public Session() {
+        consola = System.console();
+        entrada = consola == null ? new Scanner(System.in) : new Scanner(consola.reader());
+        principal = true;
+    }
+
+    // Terminal adicional: usa el mismo disco y el mismo FileSystem que la principal,
+    // pero tiene su propio teclado, su propio usuario, su propia carpeta actual y su
+    // propia tabla de archivos abiertos. Empieza sin usuario: hay que iniciar sesion.
+    public Session(Session origen, InputStream teclado) {
+        consola = null;
+        entrada = new Scanner(teclado, StandardCharsets.UTF_8);
+        principal = false;
+        disk = origen.disk;
+        fileSystem = origen.fileSystem;
+    }
+
+    public boolean isPrincipal() {
+        return principal;
+    }
 
     public char[] leerContrasena(String mensaje) {
         if (consola != null) {
