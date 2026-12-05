@@ -10,7 +10,7 @@ public class ExitCommand implements Command {
     public void execute(Session session, String[] args) {
         if (session.getDisk() != null) {
             try {
-                session.getDisk().close();
+                session.cerrarDisco();
                 System.out.println("Disco cerrado correctamente.");
             } catch (IOException e) {
                 System.err.println("Error al cerrar el disco: " + e.getMessage());

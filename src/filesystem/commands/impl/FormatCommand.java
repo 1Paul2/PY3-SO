@@ -2,12 +2,14 @@ package filesystem.commands.impl;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Scanner;
 
 import filesystem.commands.Command;
 import filesystem.disk.Disk;
 import filesystem.disk.SuperBlock;
 import filesystem.terminal.Session;
+import filesystem.users.UserManager;
 
 /**
  * Comando format: crea el disco virtual (archivo .fs) con el tamano que pide
@@ -80,22 +82,58 @@ public class FormatCommand implements Command {
             }
         }
 
-        // Cerrar el disco que estuviera abierto antes de crear el nuevo.
-        cerrarDiscoActual(session);
+        char[] contrasena = pedirContrasenaRoot(session);
+        if (contrasena == null) {
+            return;
+        }
 
-        // Crear el disco: archivo lleno de ceros con el MBR en el bloque 0.
         int totalBloques = (int) ((long) tamanioMB * BYTES_POR_MB / tamanioBloque);
         SuperBlock superBlock = new SuperBlock(nombreFS, totalBloques, tamanioBloque);
         try {
-            Disk disk = Disk.crear(ruta, superBlock);
-            session.setDisk(disk);
-        } catch (IOException e) {
-            System.out.println("Error al crear el disco: " + e.getMessage());
+            session.cerrarDisco();
+            session.montar(Disk.crear(ruta, superBlock));
+            try {
+                new UserManager(session.getFileSystem()).inicializarRoot(contrasena);
+                // Deja a root con la sesion iniciada y lo lleva a su HOME (/root):
+                // quien formatea el disco es el administrador y sigue trabajando como root.
+                // Se hace antes del finally, que borra la contrasena de la memoria.
+                session.cambiarUsuario("root", contrasena);
+            } catch (IOException error) {
+                try {
+                    session.cerrarDisco();
+                } catch (IOException cierre) {
+                    error.addSuppressed(cierre);
+                }
+                throw error;
+            }
+        } catch (IOException error) {
+            System.out.println("Error al formatear el disco: " + error.getMessage());
             return;
+        } finally {
+            Arrays.fill(contrasena, '\0');
         }
 
         // Mostrar como quedo el disco.
         mostrarResumen(ruta, superBlock);
+    }
+
+    private char[] pedirContrasenaRoot(Session session) {
+        char[] contrasena = session.leerContrasena("Contrasena de root: ");
+        if (contrasena == null || contrasena.length == 0) {
+            System.out.println("Formateo cancelado: la contrasena de root es obligatoria.");
+            return null;
+        }
+        char[] confirmacion = session.leerContrasena("Confirmar contrasena de root: ");
+        boolean coincide = Arrays.equals(contrasena, confirmacion);
+        if (confirmacion != null) {
+            Arrays.fill(confirmacion, '\0');
+        }
+        if (!coincide) {
+            Arrays.fill(contrasena, '\0');
+            System.out.println("Formateo cancelado: las contrasenas no coinciden.");
+            return null;
+        }
+        return contrasena;
     }
 
     /**
@@ -135,19 +173,6 @@ public class FormatCommand implements Command {
             }
         }
         return false;
-    }
-
-    // Cierra el disco abierto en la sesion, si hay uno.
-    private void cerrarDiscoActual(Session session) {
-        if (session.getDisk() == null) {
-            return;
-        }
-        try {
-            session.getDisk().close();
-        } catch (IOException e) {
-            System.out.println("Aviso: no se pudo cerrar el disco anterior: " + e.getMessage());
-        }
-        session.setDisk(null);
     }
 
     // Imprime la configuracion del volumen y en que bloques quedo cada zona.

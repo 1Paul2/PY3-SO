@@ -1,8 +1,15 @@
 package filesystem.terminal;
 
+import java.io.IOException;
+import java.io.Console;
 import java.util.Scanner;
-
+import filesystem.core.FileSystem;
+import filesystem.core.PathResolver;
+import filesystem.core.PathResolver.Ubicacion;
 import filesystem.disk.Disk;
+import filesystem.users.Group;
+import filesystem.users.User;
+import filesystem.users.UserManager;
 
 /**
  * Estado de una terminal: usuario actual y directorio actual. Cada terminal
@@ -10,13 +17,25 @@ import filesystem.disk.Disk;
  */
 public class Session {
     private Disk disk;
+    private FileSystem fileSystem;
+    private User usuarioActual;
+    private Ubicacion directorioActual = PathResolver.RAIZ;
     private boolean activa = true;
 
     // Lector del teclado de esta terminal. Es uno solo y lo comparten la
     // terminal y los comandos que piden datos (como format): si cada uno
     // creara su propio Scanner, uno podria quedarse con lo que escribio el
     // usuario para el otro.
-    private final Scanner entrada = new Scanner(System.in);
+    private final Console consola = System.console();
+    private final Scanner entrada = consola == null ? new Scanner(System.in) : new Scanner(consola.reader());
+
+    public char[] leerContrasena(String mensaje) {
+        if (consola != null) {
+            return consola.readPassword("%s", mensaje);
+        }
+        System.out.print(mensaje);
+        return entrada.hasNextLine() ? entrada.nextLine().toCharArray() : null;
+    }
 
     public Scanner getEntrada() {
         return entrada;
@@ -26,8 +45,77 @@ public class Session {
         return disk;
     }
 
-    public void setDisk(Disk disk) {
-        this.disk = disk;
+    public FileSystem getFileSystem() {
+        return fileSystem;
+    }
+
+    public Ubicacion getDirectorioActual() {
+        return directorioActual;
+    }
+
+    public void setDirectorioActual(Ubicacion ubicacion) {
+        directorioActual = ubicacion;
+    }
+
+    public User getUsuarioActual() {
+        return usuarioActual;
+    }
+
+    // Dice si el usuario actual pertenece a un grupo: porque es su grupo principal
+    // o porque aparece en la lista de miembros de ese grupo (por ejemplo, users).
+    public boolean perteneceAGrupo(int gid) throws IOException {
+        if (usuarioActual == null) {
+            return false;
+        }
+        if (usuarioActual.getGid() == gid) {
+            return true;
+        }
+        for (Group grupo : new UserManager(fileSystem).cargar().grupos()) {
+            if (grupo.getGid() == gid) {
+                return grupo.esMiembro(usuarioActual.getNombreUsuario());
+            }
+        }
+        return false;
+    }
+
+    public boolean cambiarUsuario(String nombre, char[] contrasena) throws IOException {
+        User usuario = new UserManager(fileSystem).autenticar(nombre, contrasena);
+        if (usuario == null) {
+            return false;
+        }
+        Ubicacion home = PathResolver.resolver(fileSystem, PathResolver.RAIZ, usuario.getHome());
+        PathResolver.exigirDirectorio(fileSystem, home);
+        usuarioActual = usuario;
+        directorioActual = home;
+        return true;
+    }
+
+    public void montar(Disk nuevo) throws IOException {
+        try {
+            FileSystem sistema = new FileSystem(nuevo);
+            sistema.inicializarRaiz();
+            disk = nuevo;
+            fileSystem = sistema;
+            usuarioActual = null;
+            directorioActual = PathResolver.RAIZ;
+        } catch (IOException | RuntimeException error) {
+            try {
+                nuevo.close();
+            } catch (IOException cierre) {
+                error.addSuppressed(cierre);
+            }
+            throw error;
+        }
+    }
+
+    public void cerrarDisco() throws IOException {
+        if (disk != null) {
+            disk.close();
+            disk = null;
+            fileSystem = null;
+            usuarioActual = null;
+            directorioActual = PathResolver.RAIZ;
+        }
     }
 
     public boolean isActiva() {
