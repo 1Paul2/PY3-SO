@@ -25,6 +25,7 @@ import filesystem.commands.impl.LessCommand;
 import filesystem.commands.impl.ViewFilesOpenCommand;
 import filesystem.commands.impl.NoteCommand;
 import filesystem.commands.impl.InfoFSCommand;
+import filesystem.commands.impl.ViewFCBCommand;
 import java.util.Map;
 import java.util.HashMap;
 
@@ -59,6 +60,7 @@ public class CommandFactory {
         commandos.put("viewFilesOpen", viewFilesOpen);
         commandos.put("viewFileOpen", viewFilesOpen);
         commandos.put("infoFS", new InfoFSCommand());
+        commandos.put("viewFCB", new ViewFCBCommand());
     }
 
     public Command getCommand(String commandName) {
