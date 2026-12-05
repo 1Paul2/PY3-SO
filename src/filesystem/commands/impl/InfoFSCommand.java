@@ -30,14 +30,44 @@ public class InfoFSCommand implements Command {
         long total = sb.getDiskSize();
         long usado;
         long libre;
+        int inodosUsados;
         synchronized (fs) {
             usado = fs.espacioUsado();
             libre = fs.espacioLibre();
+            inodosUsados = fs.inodosOcupados();
         }
         System.out.println("Nombre del FileSystem: " + sb.getNombreFS());
         System.out.println("Tamano:                " + megas(total));
         System.out.println("Espacio utilizado:     " + megas(usado) + porcentaje(usado, total));
         System.out.println("Disponible:            " + megas(libre) + porcentaje(libre, total));
+        mostrarDetalle(sb, usado, inodosUsados);
+    }
+
+    // Detalle para comprobar los numeros de arriba con las estructuras del disco:
+    // el espacio usado es la cantidad de bloques marcados en el mapa de bits por el tamano de bloque.
+    private void mostrarDetalle(SuperBlock sb, long usado, int inodosUsados) {
+        int totalBloques = sb.getTotalBloques();
+        int bloquesUsados = (int) (usado / sb.getTamanioBloque());
+        System.out.println();
+        System.out.println("Estrategia:            " + SuperBlock.NOMBRE_ESTRATEGIA);
+        System.out.println("Tamano de bloque:      " + sb.getTamanioBloque() + " bytes");
+        System.out.println("Bloques:               " + bloquesUsados + " usados, "
+                + (totalBloques - bloquesUsados) + " libres, " + totalBloques + " en total");
+        System.out.println("I-nodos:               " + inodosUsados + " usados, "
+                + (sb.getTotalInodos() - inodosUsados) + " libres, " + sb.getTotalInodos() + " en total");
+        System.out.println("Formateado el:         " + Fechas.texto(sb.getFechaFormato()));
+        System.out.println("Distribucion de los bloques:");
+        System.out.println("  " + rango(0, 0) + "MBR / superbloque");
+        System.out.println("  " + rango(sb.getInicioBitmapBloques(), sb.getInicioBitmapInodos() - 1)
+                + "Mapa de bits de bloques");
+        System.out.println("  " + rango(sb.getInicioBitmapInodos(), sb.getInicioTablaInodos() - 1)
+                + "Mapa de bits de i-nodos");
+        System.out.println("  " + rango(sb.getInicioTablaInodos(), sb.getInicioDatos() - 1) + "Tabla de i-nodos");
+        System.out.println("  " + rango(sb.getInicioDatos(), totalBloques - 1) + "Datos");
+    }
+
+    private String rango(int desde, int hasta) {
+        return String.format("%-16s", desde == hasta ? String.valueOf(desde) : desde + " - " + hasta);
     }
 
     // 3407872 bytes -> "3.25 MB (3407872 bytes)". Se muestran los bytes para que el numero se pueda comprobar.
