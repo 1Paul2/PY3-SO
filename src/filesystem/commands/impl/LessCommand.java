@@ -8,7 +8,7 @@ import filesystem.commands.Command;
 import filesystem.core.FileSystem;
 import filesystem.core.PathResolver;
 import filesystem.structures.Inode;
-import filesystem.structures.OpenFileTable.Apertura;
+import filesystem.structures.TablaArchivosTerminal;
 import filesystem.terminal.Session;
 import filesystem.users.Permisos;
 
@@ -27,7 +27,7 @@ public class LessCommand implements Command {
         }
 
         FileSystem fs = session.getFileSystem();
-        Apertura apertura = null;
+        TablaArchivosTerminal.Abierto apertura = null;
         try {
             byte[] contenido;
             synchronized (fs) {
@@ -35,7 +35,7 @@ public class LessCommand implements Command {
                 Permisos.exigirCamino(session, fs, ubicacion);
                 Inode inodo = fs.consultar(ubicacion.inodo());
                 Permisos.exigir(session, inodo, Permisos.LEER);
-                apertura = fs.abrirArchivo(inodo.numero());
+                apertura = session.abrirArchivo(ubicacion);
                 contenido = fs.leer(inodo.numero());
             }
             paginar(session.getEntrada(), new String(contenido, StandardCharsets.UTF_8).lines().toList());

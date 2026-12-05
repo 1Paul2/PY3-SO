@@ -6,10 +6,11 @@ import filesystem.commands.Command;
 import filesystem.core.FileSystem;
 import filesystem.core.PathResolver;
 import filesystem.core.PathResolver.Destino;
+import filesystem.core.PathResolver.Ubicacion;
 import filesystem.editor.NoteEditor;
 import filesystem.structures.DirectoryEntry;
 import filesystem.structures.Inode;
-import filesystem.structures.OpenFileTable.Apertura;
+import filesystem.structures.TablaArchivosTerminal;
 import filesystem.terminal.Session;
 import filesystem.users.Permisos;
 import filesystem.users.User;
@@ -37,7 +38,7 @@ public class NoteCommand implements Command {
             return;
         }
 
-        Apertura apertura = null;
+        TablaArchivosTerminal.Abierto apertura = null;
         try {
             Destino destino;
             int numero;
@@ -64,7 +65,7 @@ public class NoteCommand implements Command {
                     soloLectura = !Permisos.tiene(session, inodo, Permisos.ESCRIBIR);
                     numero = inodo.numero();
                     // El archivo queda en la tabla de archivos abiertos mientras se edita.
-                    apertura = fs.abrirArchivo(numero);
+                    apertura = session.abrirArchivo(new Ubicacion(numero, destino.nombre(), destino.padre()));
                     contenido = new String(fs.leer(numero), StandardCharsets.UTF_8);
                 }
             }

@@ -7,6 +7,8 @@ import filesystem.core.FileSystem;
 import filesystem.core.PathResolver;
 import filesystem.core.PathResolver.Ubicacion;
 import filesystem.disk.Disk;
+import filesystem.structures.OpenFileTable;
+import filesystem.structures.TablaArchivosTerminal;
 import filesystem.users.Group;
 import filesystem.users.User;
 import filesystem.users.UserManager;
@@ -21,6 +23,8 @@ public class Session {
     private User usuarioActual;
     private Ubicacion directorioActual = PathResolver.RAIZ;
     private boolean activa = true;
+    // Archivos que abrio esta terminal (primer nivel de la tabla de archivos abiertos).
+    private final TablaArchivosTerminal archivosAbiertos = new TablaArchivosTerminal();
 
     // Lector del teclado de esta terminal. Es uno solo y lo comparten la
     // terminal y los comandos que piden datos (como format): si cada uno
@@ -39,6 +43,17 @@ public class Session {
 
     public Scanner getEntrada() {
         return entrada;
+    }
+
+    // Abre un archivo desde esta terminal: lo anota en la tabla general del sistema
+    // (FileSystem) y en la tabla propia de la terminal. Al cerrar se quita de las dos.
+    public TablaArchivosTerminal.Abierto abrirArchivo(Ubicacion ubicacion) throws IOException {
+        OpenFileTable.Apertura general = fileSystem.abrirArchivo(ubicacion.inodo());
+        return archivosAbiertos.abrir(general, ubicacion.inodo(), ubicacion.rutaAbsoluta());
+    }
+
+    public TablaArchivosTerminal getArchivosAbiertos() {
+        return archivosAbiertos;
     }
 
     public Disk getDisk() {
