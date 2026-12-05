@@ -20,6 +20,11 @@ public final class OpenFileTable {
         return aperturas.containsKey(inodo);
     }
 
+    // Cuantas veces esta abierto el i-nodo en este momento (0 si esta cerrado). Lo muestra viewFCB.
+    public synchronized int aperturas(int inodo) {
+        return aperturas.getOrDefault(inodo, 0);
+    }
+
     public final class Apertura implements AutoCloseable {
         private final int inodo;
         private boolean cerrada;

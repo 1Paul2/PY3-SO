@@ -242,6 +242,17 @@ public final class FileSystem {
         return archivosAbiertos.cantidadArchivos();
     }
 
+    // Cuantas veces esta abierto el archivo ahora mismo; 0 significa cerrado.
+    public int vecesAbierto(int numero) {
+        return archivosAbiertos.aperturas(numero);
+    }
+
+    // Numeros de los bloques de datos del i-nodo, en orden, incluidos los que se
+    // alcanzan por el bloque indirecto. Sirve para mostrar donde esta guardado un archivo.
+    public synchronized int[] bloquesDeDatos(int numero) throws IOException {
+        return bloquesDe(inodos.leer(numero));
+    }
+
     public synchronized byte[] leer(int numero) throws IOException {
         Inode inodo = inodos.leer(numero);
         int[] indices = bloquesDe(inodo);
