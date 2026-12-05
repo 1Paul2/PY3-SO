@@ -8,6 +8,7 @@ import java.util.Scanner;
 import filesystem.commands.Command;
 import filesystem.disk.Disk;
 import filesystem.disk.SuperBlock;
+import filesystem.terminal.GestorTerminales;
 import filesystem.terminal.Session;
 import filesystem.users.UserManager;
 
@@ -30,6 +31,16 @@ public class FormatCommand implements Command {
 
     @Override
     public void execute(Session session, String[] args) {
+        // Formatear cambia el disco de todas las terminales: solo lo puede hacer la
+        // terminal principal y cuando no hay otras terminales usando el disco.
+        if (!session.isPrincipal()) {
+            System.out.println("format: solo se puede usar en la terminal principal");
+            return;
+        }
+        if (GestorTerminales.get().cantidadAbiertas() > 0) {
+            System.out.println("format: cierre primero las demas terminales (exit en cada una)");
+            return;
+        }
         Scanner entrada = session.getEntrada();
 
         // Pedir los datos del disco. Si el usuario deja la respuesta vacia,
