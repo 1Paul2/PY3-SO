@@ -2,6 +2,7 @@ package filesystem.terminal;
 
 import java.io.IOException;
 import java.io.Console;
+import java.util.Arrays;
 import java.util.Scanner;
 import filesystem.core.FileSystem;
 import filesystem.core.PathResolver;
@@ -18,6 +19,9 @@ import filesystem.users.UserManager;
  * tiene la suya y todas comparten el mismo FileSystem.
  */
 public class Session {
+    // Cantidad de oportunidades para escribir bien el usuario y la contrasena.
+    private static final int INTENTOS_LOGIN = 3;
+
     private Disk disk;
     private FileSystem fileSystem;
     private User usuarioActual;
@@ -103,6 +107,36 @@ public class Session {
         usuarioActual = usuario;
         directorioActual = home;
         return true;
+    }
+
+    // Pide usuario y contrasena hasta INTENTOS_LOGIN veces.
+    // Devuelve true si alguien inicio sesion; en ese caso la sesion queda en su HOME.
+    // Devuelve false si se acabaron los intentos o si ya no hay mas entrada (Ctrl+D / Ctrl+Z).
+    // Lo usan Main al abrir un disco existente y cada terminal nueva que se abre sobre el disco.
+    public boolean iniciarSesion() throws IOException {
+        for (int intento = 1; intento <= INTENTOS_LOGIN; intento++) {
+            System.out.print("Usuario: ");
+            if (!entrada.hasNextLine()) {
+                return false;
+            }
+            String nombre = entrada.nextLine().trim();
+
+            char[] contrasena = leerContrasena("Contrasena: ");
+            if (contrasena == null) {
+                return false;
+            }
+            try {
+                // cambiarUsuario revisa la contrasena contra el hash guardado en el disco.
+                if (cambiarUsuario(nombre, contrasena)) {
+                    return true;
+                }
+            } finally {
+                // Borra la contrasena de la memoria apenas se termina de usar.
+                Arrays.fill(contrasena, '\0');
+            }
+            System.out.println("Usuario o contrasena incorrectos. Intentos restantes: " + (INTENTOS_LOGIN - intento));
+        }
+        return false;
     }
 
     public void montar(Disk nuevo) throws IOException {
