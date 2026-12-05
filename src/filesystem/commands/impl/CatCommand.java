@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 import filesystem.commands.Command;
 import filesystem.core.FileSystem;
 import filesystem.core.PathResolver;
-import filesystem.structures.OpenFileTable.Apertura;
+import filesystem.structures.TablaArchivosTerminal;
 import filesystem.terminal.Session;
 import filesystem.users.Permisos;
 
@@ -27,7 +27,7 @@ public class CatCommand implements Command {
                 var ubicacion = PathResolver.resolver(fs, session.getDirectorioActual(), args[0], session);
                 Permisos.exigirCamino(session, fs, ubicacion);
                 Permisos.exigir(session, fs.consultar(ubicacion.inodo()), Permisos.LEER);
-                try (Apertura apertura = fs.abrirArchivo(ubicacion.inodo())) {
+                try (TablaArchivosTerminal.Abierto apertura = session.abrirArchivo(ubicacion)) {
                     System.out.print(new String(fs.leer(ubicacion.inodo()), StandardCharsets.UTF_8));
                 }
             }

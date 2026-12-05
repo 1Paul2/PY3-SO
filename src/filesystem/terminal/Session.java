@@ -2,11 +2,16 @@ package filesystem.terminal;
 
 import java.io.IOException;
 import java.io.Console;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Scanner;
 import filesystem.core.FileSystem;
 import filesystem.core.PathResolver;
 import filesystem.core.PathResolver.Ubicacion;
 import filesystem.disk.Disk;
+import filesystem.structures.OpenFileTable;
+import filesystem.structures.TablaArchivosTerminal;
 import filesystem.users.Group;
 import filesystem.users.User;
 import filesystem.users.UserManager;
@@ -16,18 +21,48 @@ import filesystem.users.UserManager;
  * tiene la suya y todas comparten el mismo FileSystem.
  */
 public class Session {
+    // Cantidad de oportunidades para escribir bien el usuario y la contrasena.
+    private static final int INTENTOS_LOGIN = 3;
+
     private Disk disk;
     private FileSystem fileSystem;
     private User usuarioActual;
     private Ubicacion directorioActual = PathResolver.RAIZ;
     private boolean activa = true;
+    // Archivos que abrio esta terminal (primer nivel de la tabla de archivos abiertos).
+    private final TablaArchivosTerminal archivosAbiertos = new TablaArchivosTerminal();
 
     // Lector del teclado de esta terminal. Es uno solo y lo comparten la
     // terminal y los comandos que piden datos (como format): si cada uno
     // creara su propio Scanner, uno podria quedarse con lo que escribio el
     // usuario para el otro.
-    private final Console consola = System.console();
-    private final Scanner entrada = consola == null ? new Scanner(System.in) : new Scanner(consola.reader());
+    private final Console consola;
+    private final Scanner entrada;
+    // La terminal principal es la que abrio el programa: es la unica que puede
+    // formatear y la que cierra el disco al salir.
+    private final boolean principal;
+
+    // Terminal principal: lee del teclado de la consola donde se ejecuto el programa.
+    public Session() {
+        consola = System.console();
+        entrada = consola == null ? new Scanner(System.in) : new Scanner(consola.reader());
+        principal = true;
+    }
+
+    // Terminal adicional: usa el mismo disco y el mismo FileSystem que la principal,
+    // pero tiene su propio teclado, su propio usuario, su propia carpeta actual y su
+    // propia tabla de archivos abiertos. Empieza sin usuario: hay que iniciar sesion.
+    public Session(Session origen, InputStream teclado) {
+        consola = null;
+        entrada = new Scanner(teclado, StandardCharsets.UTF_8);
+        principal = false;
+        disk = origen.disk;
+        fileSystem = origen.fileSystem;
+    }
+
+    public boolean isPrincipal() {
+        return principal;
+    }
 
     public char[] leerContrasena(String mensaje) {
         if (consola != null) {
@@ -39,6 +74,17 @@ public class Session {
 
     public Scanner getEntrada() {
         return entrada;
+    }
+
+    // Abre un archivo desde esta terminal: lo anota en la tabla general del sistema
+    // (FileSystem) y en la tabla propia de la terminal. Al cerrar se quita de las dos.
+    public TablaArchivosTerminal.Abierto abrirArchivo(Ubicacion ubicacion) throws IOException {
+        OpenFileTable.Apertura general = fileSystem.abrirArchivo(ubicacion.inodo());
+        return archivosAbiertos.abrir(general, ubicacion.inodo(), ubicacion.rutaAbsoluta());
+    }
+
+    public TablaArchivosTerminal getArchivosAbiertos() {
+        return archivosAbiertos;
     }
 
     public Disk getDisk() {
@@ -88,6 +134,36 @@ public class Session {
         usuarioActual = usuario;
         directorioActual = home;
         return true;
+    }
+
+    // Pide usuario y contrasena hasta INTENTOS_LOGIN veces.
+    // Devuelve true si alguien inicio sesion; en ese caso la sesion queda en su HOME.
+    // Devuelve false si se acabaron los intentos o si ya no hay mas entrada (Ctrl+D / Ctrl+Z).
+    // Lo usan Main al abrir un disco existente y cada terminal nueva que se abre sobre el disco.
+    public boolean iniciarSesion() throws IOException {
+        for (int intento = 1; intento <= INTENTOS_LOGIN; intento++) {
+            System.out.print("Usuario: ");
+            if (!entrada.hasNextLine()) {
+                return false;
+            }
+            String nombre = entrada.nextLine().trim();
+
+            char[] contrasena = leerContrasena("Contrasena: ");
+            if (contrasena == null) {
+                return false;
+            }
+            try {
+                // cambiarUsuario revisa la contrasena contra el hash guardado en el disco.
+                if (cambiarUsuario(nombre, contrasena)) {
+                    return true;
+                }
+            } finally {
+                // Borra la contrasena de la memoria apenas se termina de usar.
+                Arrays.fill(contrasena, '\0');
+            }
+            System.out.println("Usuario o contrasena incorrectos. Intentos restantes: " + (INTENTOS_LOGIN - intento));
+        }
+        return false;
     }
 
     public void montar(Disk nuevo) throws IOException {
