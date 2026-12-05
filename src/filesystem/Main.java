@@ -13,7 +13,7 @@ public class Main {
 
     public static void main(String[] args) {
         if (args.length > 1) {
-            System.err.println("Uso: java filesystem.Main [disco.fs]");
+            System.err.println("Uso: java myFileSystem [disco.fs]");
             return;
         }
 
