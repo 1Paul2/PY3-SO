@@ -1,6 +1,7 @@
 package filesystem.commands;
 
 import filesystem.commands.impl.ExitCommand;
+import filesystem.commands.impl.NewtermCommand;
 import filesystem.commands.impl.ClearCommand;
 import filesystem.commands.impl.FormatCommand;
 import filesystem.commands.impl.CdCommand;
@@ -32,6 +33,7 @@ public class CommandFactory {
 
     public CommandFactory() {
         commandos.put("exit", new ExitCommand());
+        commandos.put("newterm", new NewtermCommand());
         commandos.put("clear", new ClearCommand());
         commandos.put("format", new FormatCommand());
         commandos.put("cd", new CdCommand());

@@ -8,6 +8,12 @@ public class ExitCommand implements Command {
 
     @Override
     public void execute(Session session, String[] args) {
+        // Una terminal adicional solo se cierra a si misma: el disco lo siguen usando las demas.
+        if (!session.isPrincipal()) {
+            System.out.println("Saliendo de la terminal...");
+            session.detener();
+            return;
+        }
         if (session.getDisk() != null) {
             try {
                 session.cerrarDisco();
