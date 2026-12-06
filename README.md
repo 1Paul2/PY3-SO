@@ -10,9 +10,6 @@
 
 Todos los comandos y supuestos del enunciado están implementados (ver [Objetivos alcanzados](#objetivos-alcanzados)).
 
-# Enlace del video:
-PENDIENTE
-
 ---
 
 # Documentación:
