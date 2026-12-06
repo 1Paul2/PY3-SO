@@ -1,5 +1,6 @@
 package filesystem.terminal;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -55,10 +56,10 @@ public final class GestorTerminales {
                 // "start" abre una ventana de consola nueva; el primer texto es el titulo de la ventana.
                 new ProcessBuilder("cmd", "/c", "start", "Sistema de archivos - terminal", java, "-cp", clases,
                         clase, puerto).start();
-                System.out.println("Se abrio una terminal nueva en otra ventana.");
+                Mensajes.exito("Se abrio una terminal nueva en otra ventana.");
                 return;
             } catch (IOException error) {
-                System.out.println("No se pudo abrir la ventana: " + error.getMessage());
+                Mensajes.error("No se pudo abrir la ventana: " + error.getMessage());
             }
         }
         System.out.println("Para abrir otra terminal, ejecute en otra consola:");

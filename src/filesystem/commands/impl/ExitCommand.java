@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import filesystem.commands.Command;
 import filesystem.terminal.GestorTerminales;
 import filesystem.terminal.Session;
@@ -20,12 +21,12 @@ public class ExitCommand implements Command {
         if (session.getDisk() != null) {
             try {
                 session.cerrarDisco();
-                System.out.println("Disco cerrado correctamente.");
+                Mensajes.exito("Disco cerrado correctamente.");
             } catch (IOException e) {
-                System.err.println("Error al cerrar el disco: " + e.getMessage());
+                Mensajes.error("Error al cerrar el disco: " + e.getMessage());
             }
         } else {
-            System.out.println("No hay un disco activo para cerrar.");
+            Mensajes.aviso("No hay un disco activo para cerrar.");
         }
         System.out.println("Saliendo del sistema de archivos...");
         session.detener();

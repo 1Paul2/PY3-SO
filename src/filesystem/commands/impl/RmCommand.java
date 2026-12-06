@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -24,11 +25,11 @@ public class RmCommand implements Command {
         boolean recursivo = args.length > 0 && args[0].equals("-R");
         int inicio = recursivo ? 1 : 0;
         if (args.length <= inicio) {
-            System.out.println("Uso: rm [-R] <ruta o patron> [...]");
+            Mensajes.aviso("Uso: rm [-R] <ruta o patron> [...]");
             return;
         }
         if (session.getUsuarioActual() == null) {
-            System.out.println("rm: se requiere una sesion de usuario activa");
+            Mensajes.error("rm: se requiere una sesion de usuario activa");
             return;
         }
 
@@ -38,7 +39,7 @@ public class RmCommand implements Command {
                 try {
                     borrarRuta(fs, session, args[i], recursivo);
                 } catch (IOException error) {
-                    System.out.println("rm: " + args[i] + ": " + error.getMessage());
+                    Mensajes.error("rm: " + args[i] + ": " + error.getMessage());
                 }
             }
         }
@@ -75,7 +76,7 @@ public class RmCommand implements Command {
                 }
                 borrarEntrada(fs, session, objetivo, recursivo, registro, homes);
             } catch (IOException error) {
-                System.out.println("rm: " + objetivo.rutaAbsoluta() + ": " + error.getMessage());
+                Mensajes.error("rm: " + objetivo.rutaAbsoluta() + ": " + error.getMessage());
             }
         }
     }

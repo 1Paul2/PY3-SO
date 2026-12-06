@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.util.List;
 import filesystem.commands.Command;
@@ -23,17 +24,17 @@ public class ChownCommand implements Command {
         boolean recursivo = args.length == 3 && args[0].equals("-R");
         boolean simple = args.length == 2 && !args[0].startsWith("-");
         if (!recursivo && !simple) {
-            System.out.println("Uso: chown [-R] <usuario> <ruta>");
+            Mensajes.aviso("Uso: chown [-R] <usuario> <ruta>");
             return;
         }
         FileSystem fs = session.getFileSystem();
         if (fs == null) {
-            System.out.println("chown: no hay un disco activo");
+            Mensajes.error("chown: no hay un disco activo");
             return;
         }
         User actor = session.getUsuarioActual();
         if (actor == null || !actor.isRoot()) {
-            System.out.println("chown: solo root puede cambiar el dueno");
+            Mensajes.error("chown: solo root puede cambiar el dueno");
             return;
         }
         String nombreUsuario = recursivo ? args[1] : args[0];
@@ -45,14 +46,14 @@ public class ChownCommand implements Command {
                     .filter(usuario -> usuario.getNombreUsuario().equals(nombreUsuario))
                     .findFirst().orElse(null);
             if (nuevoDuenio == null) {
-                System.out.println("chown: el usuario no existe: " + nombreUsuario);
+                Mensajes.error("chown: el usuario no existe: " + nombreUsuario);
                 return;
             }
 
             Ubicacion destino = PathResolver.resolver(fs, session.getDirectorioActual(), ruta);
             int reservado = manager.inodoDelRegistro();
             if (destino.inodo() == reservado) {
-                System.out.println("chown: " + ruta + " es un archivo reservado del sistema");
+                Mensajes.error("chown: " + ruta + " es un archivo reservado del sistema");
                 return;
             }
 
@@ -68,11 +69,11 @@ public class ChownCommand implements Command {
                 fs.cambiarAtributos(numero, nuevoDuenio.getUid(), inodo.grupo(), inodo.permisos());
                 cambiados++;
             }
-            System.out.println(recursivo
+            Mensajes.exito(recursivo
                     ? "Propietario actualizado en " + cambiados + " elementos"
                     : "Propietario actualizado");
         } catch (IOException error) {
-            System.out.println("chown: " + error.getMessage());
+            Mensajes.error("chown: " + error.getMessage());
         }
     }
 }

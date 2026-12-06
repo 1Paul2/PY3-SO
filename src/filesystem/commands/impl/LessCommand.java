@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -18,11 +19,11 @@ public class LessCommand implements Command {
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 1) {
-            System.out.println("Uso: less <archivo>");
+            Mensajes.aviso("Uso: less <archivo>");
             return;
         }
         if (session.getUsuarioActual() == null) {
-            System.out.println("less: se requiere una sesion de usuario activa");
+            Mensajes.error("less: se requiere una sesion de usuario activa");
             return;
         }
 
@@ -40,7 +41,7 @@ public class LessCommand implements Command {
             }
             paginar(session.getEntrada(), new String(contenido, StandardCharsets.UTF_8).lines().toList());
         } catch (IOException error) {
-            System.out.println("less: " + error.getMessage());
+            Mensajes.error("less: " + error.getMessage());
         } finally {
             if (apertura != null) {
                 apertura.close();

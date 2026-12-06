@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import filesystem.commands.Command;
 import filesystem.core.FileSystem;
@@ -15,11 +16,11 @@ public class LnCommand implements Command {
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 2 || args[1].endsWith("/")) {
-            System.out.println("Uso: ln <archivo existente> <ruta del enlace>");
+            Mensajes.aviso("Uso: ln <archivo existente> <ruta del enlace>");
             return;
         }
         if (session.getUsuarioActual() == null) {
-            System.out.println("ln: se requiere una sesion de usuario activa");
+            Mensajes.error("ln: se requiere una sesion de usuario activa");
             return;
         }
 
@@ -38,10 +39,10 @@ public class LnCommand implements Command {
                 Inode padre = fs.consultar(destino.padre().inodo());
                 Permisos.exigir(session, padre, Permisos.ESCRIBIR | Permisos.EJECUTAR);
                 fs.enlazarArchivo(archivo.numero(), padre.numero(), destino.nombre());
-                System.out.println("Enlace creado");
+                Mensajes.exito("Enlace creado");
             }
         } catch (IOException | IllegalArgumentException error) {
-            System.out.println("ln: " + error.getMessage());
+            Mensajes.error("ln: " + error.getMessage());
         }
     }
 }

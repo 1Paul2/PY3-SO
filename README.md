@@ -77,23 +77,25 @@ el contenido de las estructuras internas para comprobarlo.
 
 ## Cómo ejecutar
 
-Requiere **Java 17 o superior**. Desde la raíz del repositorio:
+Requiere **Java 17 o superior**. Todo se hace desde la raíz del repositorio:
 
 ```powershell
 # PowerShell (Windows)
-javac -encoding UTF-8 -d out (Get-ChildItem src -Recurse -Filter *.java).FullName
-cd out
+javac -encoding UTF-8 -d . (Get-ChildItem src -Recurse -Filter *.java).FullName
 java myFileSystem                  # sin disco: se usa format para crear uno
 java myFileSystem miDiscoDuro.fs   # abre un disco existente y pide iniciar sesión
 ```
 
 ```bash
 # Bash (Linux / macOS / Git Bash)
-javac -encoding UTF-8 -d out $(find src -name '*.java')
-cd out
+javac -encoding UTF-8 -d . $(find src -name '*.java')
 java myFileSystem
 java myFileSystem miDiscoDuro.fs
 ```
+
+- `javac` compila el código de `src` y deja las clases en la raíz (`myFileSystem.class` y la carpeta `filesystem` con las demás). Solo se repite cuando cambia el código.
+- Después, el programa se inicia siempre con `java myFileSystem` o `java myFileSystem miDiscoDuro.fs`. El disco `.fs` se crea en la raíz del repositorio.
+- Las clases compiladas y los discos `.fs` no se suben al repositorio (están en `.gitignore`).
 
 También se puede ejecutar `filesystem.Main` desde el IDE. La clase `myFileSystem`
 (sin paquete) solo llama a `filesystem.Main`.
@@ -378,6 +380,27 @@ disco, los usuarios y la tabla de archivos abiertos del sistema.
 | `newterm` | `newterm` | Abre otra terminal sobre el mismo disco |
 
 `viewFileOpen` (como aparece en el ejemplo del enunciado) también funciona.
+
+---
+
+## Colores en la terminal
+
+Los mensajes usan colores para distinguir de un vistazo qué pasó. Los imprime la
+clase `utils.Mensajes` con códigos ANSI (`utils.ConsoleColors`).
+
+| Qué | Color | Ejemplo |
+|---|---|---|
+| Errores | 🔴 rojo | `Comando no reconocido`, `ls: Permiso denegado`, `cd: No existe la ruta`, `chmod: los permisos deben ser...` |
+| Éxitos | 🟢 verde | `Disco formateado correctamente.`, `Archivo creado`, `Usuario creado`, `Permisos actualizados`, `Cambios guardados`, `Disco abierto` |
+| Avisos | 🟡 amarillo | Todos los `Uso: ...`, `Formateo cancelado.`, `No se guardaron cambios` |
+| Prompt de root | 🔴 rojo en negrita | `root@miFS:`, para que se note que se trabaja como administrador |
+| Prompt de otros usuarios | 🟢 verde en negrita | `ana@miFS:` |
+| Carpetas en `ls` | 🔵 azul | `[DIR] rwxr-x root root docs` |
+| Archivos en `ls` | color normal | `[ARCHIVO] rw-r-- root root a.txt` |
+| Títulos de `ls -R` | negrita | `/root/docs:` |
+
+El contenido de los archivos (`cat`, `less`, `note`) y los datos de `infoFS` y
+`viewFCB` se muestran en el color normal de la terminal.
 
 ---
 

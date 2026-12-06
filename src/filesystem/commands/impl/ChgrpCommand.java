@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.util.List;
 import filesystem.commands.Command;
@@ -25,17 +26,17 @@ public class ChgrpCommand implements Command {
         boolean recursivo = args.length == 3 && args[0].equals("-R");
         boolean simple = args.length == 2 && !args[0].startsWith("-");
         if (!recursivo && !simple) {
-            System.out.println("Uso: chgrp [-R] <grupo> <ruta>");
+            Mensajes.aviso("Uso: chgrp [-R] <grupo> <ruta>");
             return;
         }
         FileSystem fs = session.getFileSystem();
         if (fs == null) {
-            System.out.println("chgrp: no hay un disco activo");
+            Mensajes.error("chgrp: no hay un disco activo");
             return;
         }
         User actor = session.getUsuarioActual();
         if (actor == null) {
-            System.out.println("chgrp: no hay una sesion de usuario activa");
+            Mensajes.error("chgrp: no hay una sesion de usuario activa");
             return;
         }
         String nombreGrupo = recursivo ? args[1] : args[0];
@@ -47,11 +48,11 @@ public class ChgrpCommand implements Command {
                     .filter(grupo -> grupo.getNombre().equals(nombreGrupo))
                     .findFirst().orElse(null);
             if (nuevoGrupo == null) {
-                System.out.println("chgrp: el grupo no existe: " + nombreGrupo);
+                Mensajes.error("chgrp: el grupo no existe: " + nombreGrupo);
                 return;
             }
             if (!actor.isRoot() && !session.perteneceAGrupo(nuevoGrupo.getGid())) {
-                System.out.println("chgrp: no perteneces al grupo " + nombreGrupo);
+                Mensajes.error("chgrp: no perteneces al grupo " + nombreGrupo);
                 return;
             }
 
@@ -59,11 +60,11 @@ public class ChgrpCommand implements Command {
             Permisos.exigirCamino(session, fs, destino);
             int reservado = manager.inodoDelRegistro();
             if (destino.inodo() == reservado) {
-                System.out.println("chgrp: " + ruta + " es un archivo reservado del sistema");
+                Mensajes.error("chgrp: " + ruta + " es un archivo reservado del sistema");
                 return;
             }
             if (!actor.isRoot() && fs.consultar(destino.inodo()).duenio() != actor.getUid()) {
-                System.out.println("chgrp: solo el dueno o root pueden cambiar el grupo");
+                Mensajes.error("chgrp: solo el dueno o root pueden cambiar el grupo");
                 return;
             }
 
@@ -86,13 +87,13 @@ public class ChgrpCommand implements Command {
                 cambiados++;
             }
             if (!recursivo) {
-                System.out.println("Grupo actualizado");
+                Mensajes.exito("Grupo actualizado");
             } else {
-                System.out.println("Grupo actualizado en " + cambiados + " elementos"
+                Mensajes.exito("Grupo actualizado en " + cambiados + " elementos"
                         + (omitidos > 0 ? " (" + omitidos + " omitidos por no ser tuyos)" : ""));
             }
         } catch (IOException error) {
-            System.out.println("chgrp: " + error.getMessage());
+            Mensajes.error("chgrp: " + error.getMessage());
         }
     }
 }

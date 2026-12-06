@@ -1,5 +1,6 @@
 package filesystem.terminal;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.io.Console;
 import java.io.InputStream;
@@ -161,7 +162,7 @@ public class Session {
                 // Borra la contrasena de la memoria apenas se termina de usar.
                 Arrays.fill(contrasena, '\0');
             }
-            System.out.println("Usuario o contrasena incorrectos. Intentos restantes: " + (INTENTOS_LOGIN - intento));
+            Mensajes.error("Usuario o contrasena incorrectos. Intentos restantes: " + (INTENTOS_LOGIN - intento));
         }
         return false;
     }

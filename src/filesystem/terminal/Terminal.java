@@ -1,5 +1,6 @@
 package filesystem.terminal;
 
+import filesystem.utils.Mensajes;
 import java.util.Scanner;
 import java.util.Arrays;
 import filesystem.commands.Command;
@@ -41,7 +42,7 @@ public class Terminal {
             if (command != null) {
                 command.execute(session, args);
             } else {
-                System.out.println("Comando no reconocido: " + commandName);
+                Mensajes.error("Comando no reconocido: " + commandName);
             }
         }
     }

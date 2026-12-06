@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import filesystem.commands.Command;
 import filesystem.terminal.Session;
 import filesystem.users.User;
@@ -8,13 +9,13 @@ public class WhoamiCommand implements Command {
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 0) {
-            System.out.println("Uso: whoami");
+            Mensajes.aviso("Uso: whoami");
             return;
         }
 
         User usuario = session.getUsuarioActual();
         if (usuario == null) {
-            System.out.println("whoami: no hay una sesion de usuario activa");
+            Mensajes.error("whoami: no hay una sesion de usuario activa");
             return;
         }
         System.out.println("username: " + usuario.getNombreUsuario());
