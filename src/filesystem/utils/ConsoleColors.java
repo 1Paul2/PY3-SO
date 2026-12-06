@@ -11,5 +11,5 @@ public class ConsoleColors {
     public static final String CYAN = "\u001B[36m";
     public static final String WHITE = "\u001B[37m";
     public static final String BOLD = "\u001B[1m";
-    public static final String CLEAR_SCREEN = "\u001B[H\u001B[2J";
+    public static final String CLEAR_SCREEN = "\u001B[H\u001B[2J\u001B[3J";
 }
