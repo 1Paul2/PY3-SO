@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import filesystem.commands.Command;
@@ -19,22 +20,22 @@ public class NoteCommand implements Command {
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 1) {
-            System.out.println("Uso: note <archivo>");
+            Mensajes.aviso("Uso: note <archivo>");
             return;
         }
         FileSystem fs = session.getFileSystem();
         if (fs == null) {
-            System.out.println("note: no hay un disco activo");
+            Mensajes.error("note: no hay un disco activo");
             return;
         }
         User usuario = session.getUsuarioActual();
         if (usuario == null) {
-            System.out.println("note: se requiere una sesion de usuario activa");
+            Mensajes.error("note: se requiere una sesion de usuario activa");
             return;
         }
         String ruta = args[0];
         if (ruta.endsWith("/")) {
-            System.out.println("note: la ruta de un archivo no puede terminar en /");
+            Mensajes.error("note: la ruta de un archivo no puede terminar en /");
             return;
         }
 
@@ -74,7 +75,7 @@ public class NoteCommand implements Command {
             // escribe, las demas terminales pueden seguir usando el disco.
             NoteEditor editor = new NoteEditor(contenido, soloLectura);
             if (!editor.editar(session.getEntrada(), ruta)) {
-                System.out.println(soloLectura ? "Archivo cerrado" : "No se guardaron cambios");
+                Mensajes.aviso(soloLectura ? "Archivo cerrado" : "No se guardaron cambios");
                 return;
             }
             byte[] datos = editor.contenido().getBytes(StandardCharsets.UTF_8);
@@ -83,9 +84,9 @@ public class NoteCommand implements Command {
             } else {
                 crearConContenido(fs, usuario, destino, datos);
             }
-            System.out.println("Cambios guardados");
+            Mensajes.exito("Cambios guardados");
         } catch (IOException error) {
-            System.out.println("note: " + ruta + ": " + error.getMessage());
+            Mensajes.error("note: " + ruta + ": " + error.getMessage());
         } finally {
             if (apertura != null) {
                 apertura.close();

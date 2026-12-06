@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import filesystem.commands.Command;
 import filesystem.terminal.Session;
@@ -10,19 +11,19 @@ public class GroupaddCommand implements Command {
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 1) {
-            System.out.println("Uso: groupadd <grupo>");
+            Mensajes.aviso("Uso: groupadd <grupo>");
             return;
         }
         User actor = session.getUsuarioActual();
         if (actor == null || !actor.isRoot()) {
-            System.out.println("groupadd: se requiere una sesion como root");
+            Mensajes.error("groupadd: se requiere una sesion como root");
             return;
         }
         try {
             new UserManager(session.getFileSystem()).crearGrupo(args[0]);
-            System.out.println("Grupo creado");
+            Mensajes.exito("Grupo creado");
         } catch (IOException | IllegalArgumentException error) {
-            System.out.println("groupadd: " + error.getMessage());
+            Mensajes.error("groupadd: " + error.getMessage());
         }
     }
 }

@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.util.Arrays;
 import filesystem.commands.Command;
@@ -9,11 +10,11 @@ public class SuCommand implements Command {
     @Override
     public void execute(Session session, String[] args) {
         if (args.length > 1) {
-            System.out.println("Uso: su [usuario]");
+            Mensajes.aviso("Uso: su [usuario]");
             return;
         }
         if (session.getFileSystem() == null) {
-            System.out.println("su: no hay un disco activo");
+            Mensajes.error("su: no hay un disco activo");
             return;
         }
 
@@ -24,10 +25,10 @@ public class SuCommand implements Command {
         }
         try {
             if (!session.cambiarUsuario(nombre, contrasena)) {
-                System.out.println("su: usuario o contrasena incorrectos");
+                Mensajes.error("su: usuario o contrasena incorrectos");
             }
         } catch (IOException error) {
-            System.out.println("su: " + error.getMessage());
+            Mensajes.error("su: " + error.getMessage());
         } finally {
             Arrays.fill(contrasena, '\0');
         }

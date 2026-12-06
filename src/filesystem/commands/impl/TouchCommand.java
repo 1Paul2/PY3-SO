@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import filesystem.commands.Command;
 import filesystem.core.FileSystem;
@@ -14,23 +15,23 @@ public class TouchCommand implements Command {
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 1) {
-            System.out.println("Uso: touch <ruta>");
+            Mensajes.aviso("Uso: touch <ruta>");
             return;
         }
         FileSystem fs = session.getFileSystem();
         if (fs == null) {
-            System.out.println("touch: no hay un disco activo");
+            Mensajes.error("touch: no hay un disco activo");
             return;
         }
         User usuario = session.getUsuarioActual();
         if (usuario == null) {
-            System.out.println("touch: no hay una sesion de usuario activa");
+            Mensajes.error("touch: no hay una sesion de usuario activa");
             return;
         }
 
         String ruta = args[0];
         if (ruta.endsWith("/")) {
-            System.out.println("touch: la ruta de un archivo no puede terminar en /");
+            Mensajes.error("touch: la ruta de un archivo no puede terminar en /");
             return;
         }
         try {
@@ -42,9 +43,9 @@ public class TouchCommand implements Command {
             // Permisos 64: el dueno puede leer y escribir y su grupo solo leer.
             fs.crearEntrada(destino.padre().inodo(), destino.nombre(), Inode.Tipo.ARCHIVO,
                     usuario.getUid(), usuario.getGid(), 064);
-            System.out.println("Archivo creado");
+            Mensajes.exito("Archivo creado");
         } catch (IOException error) {
-            System.out.println("touch: " + ruta + ": " + error.getMessage());
+            Mensajes.error("touch: " + ruta + ": " + error.getMessage());
         }
     }
 }

@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
@@ -34,11 +35,11 @@ public class FormatCommand implements Command {
         // Formatear cambia el disco de todas las terminales: solo lo puede hacer la
         // terminal principal y cuando no hay otras terminales usando el disco.
         if (!session.isPrincipal()) {
-            System.out.println("format: solo se puede usar en la terminal principal");
+            Mensajes.error("format: solo se puede usar en la terminal principal");
             return;
         }
         if (GestorTerminales.get().cantidadAbiertas() > 0) {
-            System.out.println("format: cierre primero las demas terminales (exit en cada una)");
+            Mensajes.error("format: cierre primero las demas terminales (exit en cada una)");
             return;
         }
         Scanner entrada = session.getEntrada();
@@ -59,7 +60,7 @@ public class FormatCommand implements Command {
         }
         // El superbloque reserva 32 bytes para el nombre.
         if (nombreFS.getBytes().length > 32) {
-            System.out.println("El nombre del sistema de archivos no puede pasar de 32 caracteres.");
+            Mensajes.error("El nombre del sistema de archivos no puede pasar de 32 caracteres.");
             return;
         }
 
@@ -69,7 +70,7 @@ public class FormatCommand implements Command {
             return;
         }
         if (tamanioMB < TAMANIO_MIN_MB || tamanioMB > TAMANIO_MAX_MB) {
-            System.out.println("El tamano debe estar entre " + TAMANIO_MIN_MB + " y " + TAMANIO_MAX_MB + " MB.");
+            Mensajes.error("El tamano debe estar entre " + TAMANIO_MIN_MB + " y " + TAMANIO_MAX_MB + " MB.");
             return;
         }
 
@@ -79,7 +80,7 @@ public class FormatCommand implements Command {
             return;
         }
         if (!esTamanioBloqueValido(tamanioBloque)) {
-            System.out.println("El tamano de bloque debe ser 512, 1024, 2048 o 4096.");
+            Mensajes.error("El tamano de bloque debe ser 512, 1024, 2048 o 4096.");
             return;
         }
 
@@ -88,7 +89,7 @@ public class FormatCommand implements Command {
             String respuesta = pedir(entrada,
                     "El archivo " + ruta + " ya existe y se borrara todo su contenido. Continuar? (s/n): ", "n");
             if (respuesta == null || !respuesta.equalsIgnoreCase("s")) {
-                System.out.println("Formateo cancelado.");
+                Mensajes.aviso("Formateo cancelado.");
                 return;
             }
         }
@@ -118,7 +119,7 @@ public class FormatCommand implements Command {
                 throw error;
             }
         } catch (IOException error) {
-            System.out.println("Error al formatear el disco: " + error.getMessage());
+            Mensajes.error("Error al formatear el disco: " + error.getMessage());
             return;
         } finally {
             Arrays.fill(contrasena, '\0');
@@ -131,7 +132,7 @@ public class FormatCommand implements Command {
     private char[] pedirContrasenaRoot(Session session) {
         char[] contrasena = session.leerContrasena("Contrasena de root: ");
         if (contrasena == null || contrasena.length == 0) {
-            System.out.println("Formateo cancelado: la contrasena de root es obligatoria.");
+            Mensajes.error("Formateo cancelado: la contrasena de root es obligatoria.");
             return null;
         }
         char[] confirmacion = session.leerContrasena("Confirmar contrasena de root: ");
@@ -141,7 +142,7 @@ public class FormatCommand implements Command {
         }
         if (!coincide) {
             Arrays.fill(contrasena, '\0');
-            System.out.println("Formateo cancelado: las contrasenas no coinciden.");
+            Mensajes.error("Formateo cancelado: las contrasenas no coinciden.");
             return null;
         }
         return contrasena;
@@ -155,7 +156,7 @@ public class FormatCommand implements Command {
         System.out.print(mensaje);
         if (!entrada.hasNextLine()) {
             System.out.println();
-            System.out.println("Formateo cancelado.");
+            Mensajes.aviso("Formateo cancelado.");
             return null;
         }
         String respuesta = entrada.nextLine().trim();
@@ -172,7 +173,7 @@ public class FormatCommand implements Command {
         try {
             return Integer.parseInt(respuesta);
         } catch (NumberFormatException e) {
-            System.out.println("\"" + respuesta + "\" no es un numero valido.");
+            Mensajes.error("\"" + respuesta + "\" no es un numero valido.");
             return null;
         }
     }
@@ -188,7 +189,7 @@ public class FormatCommand implements Command {
 
     // Imprime la configuracion del volumen y en que bloques quedo cada zona.
     private void mostrarResumen(String ruta, SuperBlock sb) {
-        System.out.println("Disco formateado correctamente.");
+        Mensajes.exito("Disco formateado correctamente.");
         System.out.println("  Archivo:              " + ruta);
         System.out.println("  Sistema de archivos:  " + sb.getNombreFS());
         System.out.println("  Tamano:               " + sb.getDiskSize() / BYTES_POR_MB + " MB ("

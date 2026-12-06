@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.util.Arrays;
 import filesystem.commands.Command;
@@ -11,19 +12,19 @@ public class PasswdCommand implements Command {
     @Override
     public void execute(Session session, String[] args) {
         if (args.length > 1) {
-            System.out.println("Uso: passwd [usuario]");
+            Mensajes.aviso("Uso: passwd [usuario]");
             return;
         }
         User actor = session.getUsuarioActual();
         if (actor == null) {
-            System.out.println("passwd: no hay una sesion de usuario activa");
+            Mensajes.error("passwd: no hay una sesion de usuario activa");
             return;
         }
 
         String nombre = args.length == 0 ? actor.getNombreUsuario() : args[0];
         boolean esPropia = actor.getNombreUsuario().equals(nombre);
         if (!esPropia && !actor.isRoot()) {
-            System.out.println("passwd: solo root puede cambiar la contrasena de otro usuario");
+            Mensajes.error("passwd: solo root puede cambiar la contrasena de otro usuario");
             return;
         }
 
@@ -46,13 +47,13 @@ public class PasswdCommand implements Command {
                 return;
             }
             if (!Arrays.equals(nueva, confirmacion)) {
-                System.out.println("passwd: las contrasenas no coinciden");
+                Mensajes.error("passwd: las contrasenas no coinciden");
                 return;
             }
             new UserManager(session.getFileSystem()).cambiarContrasena(actor, nombre, actual, nueva);
-            System.out.println("Contrasena actualizada");
+            Mensajes.exito("Contrasena actualizada");
         } catch (IOException error) {
-            System.out.println("passwd: " + error.getMessage());
+            Mensajes.error("passwd: " + error.getMessage());
         } finally {
             limpiar(actual);
             limpiar(nueva);

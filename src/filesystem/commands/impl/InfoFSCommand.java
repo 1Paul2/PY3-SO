@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.util.Locale;
 import filesystem.commands.Command;
 import filesystem.core.FileSystem;
@@ -17,12 +18,12 @@ public class InfoFSCommand implements Command {
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 0) {
-            System.out.println("Uso: infoFS");
+            Mensajes.aviso("Uso: infoFS");
             return;
         }
         FileSystem fs = session.getFileSystem();
         if (fs == null) {
-            System.out.println("infoFS: no hay un disco activo");
+            Mensajes.error("infoFS: no hay un disco activo");
             return;
         }
 
