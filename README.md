@@ -3,10 +3,9 @@
 # Integrantes:
 
 **2024129001 - Poll Anthony Garro Vargas**
+**2023379891 - Quiriat Mata Araya** 
 
-**PENDIENTE - Quiriat Araya** 
-
-# Estado del proyecto: Completo
+# Estado del proyecto: Completo (5)
 
 Todos los comandos y supuestos del enunciado están implementados (ver [Objetivos alcanzados](#objetivos-alcanzados)).
 
