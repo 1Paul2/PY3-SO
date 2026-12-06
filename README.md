@@ -19,7 +19,7 @@ Todos los comandos y supuestos del enunciado están implementados (ver [Objetivo
 
 **Profesor:** Ing. Cristian Campos Agüero
 
-**Autores:** Poll Anthony Garro Vargas — 2024129001 · Quiriat Araya — PENDIENTE
+**Autores:** Poll Anthony Garro Vargas — 2024129001 · Quiriat Mata Araya — 2023379891
 
 **Universidad:** Instituto Tecnológico de Costa Rica (TEC)
 
