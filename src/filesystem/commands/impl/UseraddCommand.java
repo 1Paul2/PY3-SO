@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Scanner;
@@ -12,12 +13,12 @@ public class UseraddCommand implements Command {
     @Override
     public void execute(Session session, String[] args) {
         if (args.length < 1 || args.length > 2) {
-            System.out.println("Uso: useradd <usuario> [grupo]");
+            Mensajes.aviso("Uso: useradd <usuario> [grupo]");
             return;
         }
         User actor = session.getUsuarioActual();
         if (actor == null || !actor.isRoot()) {
-            System.out.println("useradd: se requiere una sesion como root");
+            Mensajes.error("useradd: se requiere una sesion como root");
             return;
         }
 
@@ -34,14 +35,14 @@ public class UseraddCommand implements Command {
         char[] confirmacion = session.leerContrasena("Confirmar contrasena: ");
         try {
             if (!Arrays.equals(contrasena, confirmacion)) {
-                System.out.println("useradd: las contrasenas no coinciden");
+                Mensajes.error("useradd: las contrasenas no coinciden");
                 return;
             }
             String grupo = args.length == 2 ? args[1] : null;
             new UserManager(session.getFileSystem()).crearUsuario(args[0], nombreCompleto, grupo, contrasena);
-            System.out.println("Usuario creado");
+            Mensajes.exito("Usuario creado");
         } catch (IOException | IllegalArgumentException error) {
-            System.out.println("useradd: " + error.getMessage());
+            Mensajes.error("useradd: " + error.getMessage());
         } finally {
             Arrays.fill(contrasena, '\0');
             if (confirmacion != null) {

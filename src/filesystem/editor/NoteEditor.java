@@ -1,5 +1,6 @@
 package filesystem.editor;
 
+import filesystem.utils.Mensajes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -59,7 +60,7 @@ public class NoteEditor {
                 return preguntarGuardar(entrada);
             }
             if (soloLectura && !linea.equals(":p") && !linea.equals(":h")) {
-                System.out.println("Solo lectura: no tiene permiso para modificar este archivo");
+                Mensajes.error("Solo lectura: no tiene permiso para modificar este archivo");
             } else if (linea.startsWith(":")) {
                 ejecutar(linea);
             } else {
@@ -127,14 +128,14 @@ public class NoteEditor {
                     modificado = true;
                 }
             }
-            default -> System.out.println("Comando desconocido: " + partes[0] + " (:h para ver la ayuda)");
+            default -> Mensajes.error("Comando desconocido: " + partes[0] + " (:h para ver la ayuda)");
         }
     }
 
     // Lee el numero de linea del comando. Devuelve 0 y avisa si falta o no esta entre 1 y maximo.
     private int numeroDeLinea(String[] partes, int maximo) {
         if (partes.length < 2) {
-            System.out.println("Falta el numero de linea");
+            Mensajes.error("Falta el numero de linea");
             return 0;
         }
         try {
@@ -145,7 +146,7 @@ public class NoteEditor {
         } catch (NumberFormatException error) {
             // Se avisa abajo, igual que un numero fuera de rango.
         }
-        System.out.println("Linea invalida: " + partes[1]);
+        Mensajes.error("Linea invalida: " + partes[1]);
         return 0;
     }
 

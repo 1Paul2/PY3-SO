@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -17,11 +18,11 @@ public class WhereisCommand implements Command {
     @Override
     public void execute(Session session, String[] args) {
         if (args.length < 1 || args.length > 2 || args[0].contains("/")) {
-            System.out.println("Uso: whereis <nombre de archivo> [directorio]");
+            Mensajes.aviso("Uso: whereis <nombre de archivo> [directorio]");
             return;
         }
         if (session.getUsuarioActual() == null) {
-            System.out.println("whereis: se requiere una sesion de usuario activa");
+            Mensajes.error("whereis: se requiere una sesion de usuario activa");
             return;
         }
 
@@ -34,11 +35,11 @@ public class WhereisCommand implements Command {
                 Permisos.exigirCamino(session, fs, inicio);
                 Permisos.exigir(session, fs.consultar(inicio.inodo()), Permisos.LEER | Permisos.EJECUTAR);
                 if (!buscar(fs, session, inicio, args[0])) {
-                    System.out.println("whereis: no se encontro " + args[0]);
+                    Mensajes.error("whereis: no se encontro " + args[0]);
                 }
             }
         } catch (IOException error) {
-            System.out.println("whereis: " + error.getMessage());
+            Mensajes.error("whereis: " + error.getMessage());
         }
     }
 

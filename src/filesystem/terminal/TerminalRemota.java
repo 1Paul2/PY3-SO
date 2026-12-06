@@ -1,5 +1,6 @@
 package filesystem.terminal;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -19,7 +20,7 @@ public final class TerminalRemota {
 
     public static void main(String[] args) {
         if (args.length != 1) {
-            System.out.println("Uso: java filesystem.terminal.TerminalRemota <puerto>");
+            Mensajes.aviso("Uso: java filesystem.terminal.TerminalRemota <puerto>");
             return;
         }
         try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), Integer.parseInt(args[0]))) {
@@ -30,7 +31,7 @@ public final class TerminalRemota {
             copiar(socket, false);
             pantalla.join();
         } catch (IOException | NumberFormatException error) {
-            System.out.println("No se pudo conectar con el sistema de archivos: " + error.getMessage());
+            Mensajes.error("No se pudo conectar con el sistema de archivos: " + error.getMessage());
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
         }

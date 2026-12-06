@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import filesystem.commands.Command;
@@ -13,11 +14,11 @@ public class CatCommand implements Command {
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 1) {
-            System.out.println("Uso: cat <archivo>");
+            Mensajes.aviso("Uso: cat <archivo>");
             return;
         }
         if (session.getUsuarioActual() == null) {
-            System.out.println("cat: se requiere una sesion de usuario activa");
+            Mensajes.error("cat: se requiere una sesion de usuario activa");
             return;
         }
 
@@ -32,7 +33,7 @@ public class CatCommand implements Command {
                 }
             }
         } catch (IOException error) {
-            System.out.println("cat: " + error.getMessage());
+            Mensajes.error("cat: " + error.getMessage());
         }
     }
 }

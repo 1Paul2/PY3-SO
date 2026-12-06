@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import filesystem.commands.Command;
 import filesystem.core.FileSystem;
@@ -12,12 +13,12 @@ public class CdCommand implements Command {
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 1) {
-            System.out.println("Uso: cd <ruta>");
+            Mensajes.aviso("Uso: cd <ruta>");
             return;
         }
         FileSystem fs = session.getFileSystem();
         if (fs == null) {
-            System.out.println("cd: no hay un disco activo");
+            Mensajes.error("cd: no hay un disco activo");
             return;
         }
         try {
@@ -29,7 +30,7 @@ public class CdCommand implements Command {
             Permisos.exigir(session, fs.consultar(destino.inodo()), Permisos.EJECUTAR);
             session.setDirectorioActual(destino);
         } catch (IOException error) {
-            System.out.println("cd: " + error.getMessage());
+            Mensajes.error("cd: " + error.getMessage());
         }
     }
 }

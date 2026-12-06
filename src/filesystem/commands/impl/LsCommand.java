@@ -1,5 +1,7 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.ConsoleColors;
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.HashMap;
@@ -24,12 +26,12 @@ public class LsCommand implements Command {
         boolean recursivo = args.length > 0 && args[0].equals("-R");
         int inicioRuta = recursivo ? 1 : 0;
         if (args.length > inicioRuta + 1 || (args.length > inicioRuta && args[inicioRuta].startsWith("-"))) {
-            System.out.println("Uso: ls [-R] [ruta]");
+            Mensajes.aviso("Uso: ls [-R] [ruta]");
             return;
         }
         FileSystem fs = session.getFileSystem();
         if (fs == null) {
-            System.out.println("ls: no hay un disco activo");
+            Mensajes.error("ls: no hay un disco activo");
             return;
         }
 
@@ -48,7 +50,7 @@ public class LsCommand implements Command {
             }
             listar(session, fs, inicio, recursivo, duenios, grupos);
         } catch (IOException error) {
-            System.out.println("ls: " + error.getMessage());
+            Mensajes.error("ls: " + error.getMessage());
         }
     }
 
@@ -68,10 +70,10 @@ public class LsCommand implements Command {
                 continue;
             }
             if (recursivo) {
-                System.out.println(directorio.rutaAbsoluta() + ":");
+                System.out.println(ConsoleColors.BOLD + directorio.rutaAbsoluta() + ":" + ConsoleColors.RESET);
                 // En ls -R, una subcarpeta que no se puede leer se avisa y se salta.
                 if (!Permisos.tiene(session, fs.consultar(directorio.inodo()), Permisos.LEER)) {
-                    System.out.println("ls: " + directorio.rutaAbsoluta() + ": Permiso denegado");
+                    Mensajes.error("ls: " + directorio.rutaAbsoluta() + ": Permiso denegado");
                     continue;
                 }
             }
@@ -79,12 +81,14 @@ public class LsCommand implements Command {
                 Inode inodo = fs.consultar(entrada.inodo());
                 boolean esDirectorio = inodo.tipo() == Inode.Tipo.DIRECTORIO;
                 // Tipo, permisos, dueno, grupo y nombre. Si un id no tiene nombre se muestra el numero.
-                System.out.println(String.format("%-10s %s  %-8s %-8s %s",
+                String linea = String.format("%-10s %s  %-8s %-8s %s",
                         esDirectorio ? "[DIR]" : "[ARCHIVO]",
                         Permisos.texto(inodo.permisos()),
                         duenios.getOrDefault(inodo.duenio(), String.valueOf(inodo.duenio())),
                         grupos.getOrDefault(inodo.grupo(), String.valueOf(inodo.grupo())),
-                        entrada.nombre()));
+                        entrada.nombre());
+                // Las carpetas se pintan de azul para distinguirlas de los archivos a simple vista.
+                System.out.println(esDirectorio ? ConsoleColors.BLUE + linea + ConsoleColors.RESET : linea);
                 if (recursivo && esDirectorio) {
                     pendientes.addLast(new Ubicacion(entrada.inodo(), entrada.nombre(), directorio));
                 }

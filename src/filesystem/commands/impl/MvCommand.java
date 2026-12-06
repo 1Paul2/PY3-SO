@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import filesystem.commands.Command;
@@ -17,11 +18,11 @@ public class MvCommand implements Command {
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 2) {
-            System.out.println("Uso: mv <origen> <destino>");
+            Mensajes.aviso("Uso: mv <origen> <destino>");
             return;
         }
         if (session.getUsuarioActual() == null) {
-            System.out.println("mv: se requiere una sesion de usuario activa");
+            Mensajes.error("mv: se requiere una sesion de usuario activa");
             return;
         }
 
@@ -61,7 +62,7 @@ public class MvCommand implements Command {
                 session.setDirectorioActual(actualizarRuta(base, origen, destino));
             }
         } catch (IOException | IllegalArgumentException error) {
-            System.out.println("mv: " + error.getMessage());
+            Mensajes.error("mv: " + error.getMessage());
         }
     }
 

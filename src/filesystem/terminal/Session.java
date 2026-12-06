@@ -1,5 +1,6 @@
 package filesystem.terminal;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.io.Console;
 import java.io.InputStream;
@@ -43,9 +44,14 @@ public class Session {
     private final boolean principal;
 
     // Terminal principal: lee del teclado de la consola donde se ejecuto el programa.
+    // Correccion - Poll: escribo la eleccion del lector con if/else para que se lea mas claro.
     public Session() {
         consola = System.console();
-        entrada = consola == null ? new Scanner(System.in) : new Scanner(consola.reader());
+        if (consola == null) {
+            entrada = new Scanner(System.in);         // no hay consola: lee de la entrada estándar (teclado, pipe o archivo)
+        } else {
+            entrada = new Scanner(consola.reader());  // hay consola: lee directo de ella
+        }
         principal = true;
     }
 
@@ -161,7 +167,7 @@ public class Session {
                 // Borra la contrasena de la memoria apenas se termina de usar.
                 Arrays.fill(contrasena, '\0');
             }
-            System.out.println("Usuario o contrasena incorrectos. Intentos restantes: " + (INTENTOS_LOGIN - intento));
+            Mensajes.error("Usuario o contrasena incorrectos. Intentos restantes: " + (INTENTOS_LOGIN - intento));
         }
         return false;
     }

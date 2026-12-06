@@ -1,5 +1,6 @@
 package filesystem.commands.impl;
 
+import filesystem.utils.Mensajes;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.stream.Collectors;
@@ -26,16 +27,16 @@ public class ViewFCBCommand implements Command {
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 1) {
-            System.out.println("Uso: viewFCB <archivo>");
+            Mensajes.aviso("Uso: viewFCB <archivo>");
             return;
         }
         FileSystem fs = session.getFileSystem();
         if (fs == null) {
-            System.out.println("viewFCB: no hay un disco activo");
+            Mensajes.error("viewFCB: no hay un disco activo");
             return;
         }
         if (session.getUsuarioActual() == null) {
-            System.out.println("viewFCB: se requiere una sesion de usuario activa");
+            Mensajes.error("viewFCB: se requiere una sesion de usuario activa");
             return;
         }
 
@@ -47,7 +48,7 @@ public class ViewFCBCommand implements Command {
                 mostrar(session, fs, ubicacion, fs.consultar(ubicacion.inodo()));
             }
         } catch (IOException error) {
-            System.out.println("viewFCB: " + args[0] + ": " + error.getMessage());
+            Mensajes.error("viewFCB: " + args[0] + ": " + error.getMessage());
         }
     }
 
