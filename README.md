@@ -428,9 +428,9 @@ Tamano de bloque en bytes (512, 1024, 2048 o 4096) [1024]:
 Contrasena de root:
 Confirmar contrasena de root:
 Disco formateado correctamente.
-  Estrategia:           Indexada (i-nodos: 10 punteros directos + 1 indirecto)
-  Total de bloques:     10240
-  Total de i-nodos:     2560
+  Estrategia: Indexada (i-nodos: 10 punteros directos + 1 indirecto)
+  Total de bloques: 10240
+  Total de i-nodos: 2560
 root@miFS: mkdir docs
 root@miFS: touch docs/hola.txt
 Archivo creado
@@ -441,9 +441,9 @@ root@miFS: ls -R
 [ARCHIVO]  rw-r--  root     root     hola.txt
 root@miFS: infoFS
 Nombre del FileSystem: miFS
-Tamano:                10.00 MB (10485760 bytes)
-Espacio utilizado:     0.32 MB (335872 bytes)  3.2%
-Disponible:            9.68 MB (10149888 bytes)  96.8%
+Tamano: 10.00 MB (10485760 bytes)
+Espacio utilizado: 0.32 MB (335872 bytes), 3.2%
+Disponible: 9.68 MB (10149888 bytes), 96.8%
 ```
 
 ---

@@ -187,17 +187,18 @@ public class FormatCommand implements Command {
         return false;
     }
 
+    // Correccion - Poll: quito los espacios de relleno entre cada etiqueta y su valor.
     // Imprime la configuracion del volumen y en que bloques quedo cada zona.
     private void mostrarResumen(String ruta, SuperBlock sb) {
         Mensajes.exito("Disco formateado correctamente.");
-        System.out.println("  Archivo:              " + ruta);
-        System.out.println("  Sistema de archivos:  " + sb.getNombreFS());
-        System.out.println("  Tamano:               " + sb.getDiskSize() / BYTES_POR_MB + " MB ("
+        System.out.println("  Archivo: " + ruta);
+        System.out.println("  Sistema de archivos: " + sb.getNombreFS());
+        System.out.println("  Tamano: " + sb.getDiskSize() / BYTES_POR_MB + " MB ("
                 + sb.getDiskSize() + " bytes)");
-        System.out.println("  Estrategia:           " + SuperBlock.NOMBRE_ESTRATEGIA);
-        System.out.println("  Tamano de bloque:     " + sb.getTamanioBloque() + " bytes");
-        System.out.println("  Total de bloques:     " + sb.getTotalBloques());
-        System.out.println("  Total de i-nodos:     " + sb.getTotalInodos());
+        System.out.println("  Estrategia: " + SuperBlock.NOMBRE_ESTRATEGIA);
+        System.out.println("  Tamano de bloque: " + sb.getTamanioBloque() + " bytes");
+        System.out.println("  Total de bloques: " + sb.getTotalBloques());
+        System.out.println("  Total de i-nodos: " + sb.getTotalInodos());
         System.out.println("Distribucion de los bloques:");
         System.out.println("  " + rango(0, 0) + "MBR / superbloque");
         System.out.println(
@@ -208,10 +209,9 @@ public class FormatCommand implements Command {
         System.out.println("  " + rango(sb.getInicioDatos(), sb.getTotalBloques() - 1) + "Datos");
     }
 
-    // Texto "inicio - fin" (o solo "inicio" si es un bloque) con ancho fijo para
-    // alinear la tabla.
+    // Correccion - Poll: el rango ya no se rellena con espacios para alinear columnas.
+    // Texto "Bloque inicio: " o "Bloques inicio - fin: " para la lista de zonas del disco.
     private String rango(int inicio, int fin) {
-        String texto = (inicio == fin) ? String.valueOf(inicio) : inicio + " - " + fin;
-        return String.format("%-16s", texto);
+        return (inicio == fin) ? "Bloque " + inicio + ": " : "Bloques " + inicio + " - " + fin + ": ";
     }
 }

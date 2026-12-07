@@ -13,6 +13,7 @@ import filesystem.terminal.Session;
  * lista de lo que tiene abierto esta terminal.
  */
 public class ViewFilesOpenCommand implements Command {
+    // Correccion - Poll: separo los datos de cada archivo abierto con comas en vez de dobles espacios.
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 0) {
@@ -29,7 +30,7 @@ public class ViewFilesOpenCommand implements Command {
         List<Entrada> propios = session.getArchivosAbiertos().entradas();
         System.out.println("Abiertos en esta terminal: " + propios.size());
         for (Entrada entrada : propios) {
-            System.out.printf("  descriptor %d  i-nodo %d  %s  (desde %s)%n", entrada.descriptor(),
+            System.out.printf("  descriptor %d, i-nodo %d, %s (desde %s)%n", entrada.descriptor(),
                     entrada.inodo(), entrada.ruta(), Fechas.texto(entrada.abierto()));
         }
     }

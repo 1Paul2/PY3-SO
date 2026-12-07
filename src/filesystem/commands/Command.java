@@ -11,7 +11,7 @@ public interface Command {
      * Ejecuta el comando.
      *
      * @param session terminal que lo ejecuta (usuario y directorio actual)
-     * @param args    argumentos escritos despues del nombre del comando
+     * @param args argumentos escritos despues del nombre del comando
      */
     void execute(Session session, String[] args);
 }

@@ -48,9 +48,9 @@ public class Session {
     public Session() {
         consola = System.console();
         if (consola == null) {
-            entrada = new Scanner(System.in);         // no hay consola: lee de la entrada estándar (teclado, pipe o archivo)
+            entrada = new Scanner(System.in); // no hay consola: lee de la entrada estándar (teclado, pipe o archivo)
         } else {
-            entrada = new Scanner(consola.reader());  // hay consola: lee directo de ella
+            entrada = new Scanner(consola.reader()); // hay consola: lee directo de ella
         }
         principal = true;
     }

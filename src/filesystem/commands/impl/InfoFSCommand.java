@@ -15,6 +15,7 @@ import filesystem.terminal.Session;
 public class InfoFSCommand implements Command {
     private static final double BYTES_POR_MB = 1024 * 1024;
 
+    // Correccion - Poll: quito los espacios de relleno entre cada etiqueta y su valor.
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 0) {
@@ -38,25 +39,26 @@ public class InfoFSCommand implements Command {
             inodosUsados = fs.inodosOcupados();
         }
         System.out.println("Nombre del FileSystem: " + sb.getNombreFS());
-        System.out.println("Tamano:                " + megas(total));
-        System.out.println("Espacio utilizado:     " + megas(usado) + porcentaje(usado, total));
-        System.out.println("Disponible:            " + megas(libre) + porcentaje(libre, total));
+        System.out.println("Tamano: " + megas(total));
+        System.out.println("Espacio utilizado: " + megas(usado) + porcentaje(usado, total));
+        System.out.println("Disponible: " + megas(libre) + porcentaje(libre, total));
         mostrarDetalle(sb, usado, inodosUsados);
     }
 
+    // Correccion - Poll: quito los espacios de relleno entre cada etiqueta y su valor.
     // Detalle para comprobar los numeros de arriba con las estructuras del disco:
     // el espacio usado es la cantidad de bloques marcados en el mapa de bits por el tamano de bloque.
     private void mostrarDetalle(SuperBlock sb, long usado, int inodosUsados) {
         int totalBloques = sb.getTotalBloques();
         int bloquesUsados = (int) (usado / sb.getTamanioBloque());
         System.out.println();
-        System.out.println("Estrategia:            " + SuperBlock.NOMBRE_ESTRATEGIA);
-        System.out.println("Tamano de bloque:      " + sb.getTamanioBloque() + " bytes");
-        System.out.println("Bloques:               " + bloquesUsados + " usados, "
+        System.out.println("Estrategia: " + SuperBlock.NOMBRE_ESTRATEGIA);
+        System.out.println("Tamano de bloque: " + sb.getTamanioBloque() + " bytes");
+        System.out.println("Bloques: " + bloquesUsados + " usados, "
                 + (totalBloques - bloquesUsados) + " libres, " + totalBloques + " en total");
-        System.out.println("I-nodos:               " + inodosUsados + " usados, "
+        System.out.println("I-nodos: " + inodosUsados + " usados, "
                 + (sb.getTotalInodos() - inodosUsados) + " libres, " + sb.getTotalInodos() + " en total");
-        System.out.println("Formateado el:         " + Fechas.texto(sb.getFechaFormato()));
+        System.out.println("Formateado el: " + Fechas.texto(sb.getFechaFormato()));
         System.out.println("Distribucion de los bloques:");
         System.out.println("  " + rango(0, 0) + "MBR / superbloque");
         System.out.println("  " + rango(sb.getInicioBitmapBloques(), sb.getInicioBitmapInodos() - 1)
@@ -67,8 +69,9 @@ public class InfoFSCommand implements Command {
         System.out.println("  " + rango(sb.getInicioDatos(), totalBloques - 1) + "Datos");
     }
 
+    // Correccion - Poll: el rango ya no se rellena con espacios para alinear columnas.
     private String rango(int desde, int hasta) {
-        return String.format("%-16s", desde == hasta ? String.valueOf(desde) : desde + " - " + hasta);
+        return desde == hasta ? "Bloque " + desde + ": " : "Bloques " + desde + " - " + hasta + ": ";
     }
 
     // 3407872 bytes -> "3.25 MB (3407872 bytes)". Se muestran los bytes para que el numero se pueda comprobar.
@@ -76,7 +79,8 @@ public class InfoFSCommand implements Command {
         return String.format(Locale.ROOT, "%.2f MB (%d bytes)", bytes / BYTES_POR_MB, bytes);
     }
 
+    // Correccion - Poll: el porcentaje se separa con una coma en vez de dos espacios.
     static String porcentaje(long parte, long total) {
-        return String.format(Locale.ROOT, "  %.1f%%", total == 0 ? 0.0 : parte * 100.0 / total);
+        return String.format(Locale.ROOT, ", %.1f%%", total == 0 ? 0.0 : parte * 100.0 / total);
     }
 }

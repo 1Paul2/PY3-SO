@@ -24,6 +24,7 @@ import filesystem.users.UserManager;
  * en la entrada del directorio que apunta a el.
  */
 public class ViewFCBCommand implements Command {
+    // Correccion - Poll: quito los espacios de relleno entre cada etiqueta y su valor.
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 1) {
@@ -69,30 +70,31 @@ public class ViewFCBCommand implements Command {
 
         boolean esArchivo = inodo.tipo() == Inode.Tipo.ARCHIVO;
         String nombre = ubicacion.padre() == null ? "/" : ubicacion.nombre();
-        System.out.println("Nombre:            " + nombre);
-        System.out.println("Ruta:              " + ubicacion.rutaAbsoluta());
-        System.out.println("Tipo:              " + (esArchivo ? "Archivo" : "Directorio"));
-        System.out.println("Dueno:             " + duenio);
-        System.out.println("Grupo:             " + grupo);
-        System.out.println("Permisos:          " + String.format("%02o", inodo.permisos())
+        System.out.println("Nombre: " + nombre);
+        System.out.println("Ruta: " + ubicacion.rutaAbsoluta());
+        System.out.println("Tipo: " + (esArchivo ? "Archivo" : "Directorio"));
+        System.out.println("Dueno: " + duenio);
+        System.out.println("Grupo: " + grupo);
+        System.out.println("Permisos: " + String.format("%02o", inodo.permisos())
                 + " (" + Permisos.texto(inodo.permisos()) + ")");
         System.out.println("Fecha de creacion: " + Fechas.texto(inodo.creado()));
-        System.out.println("Modificado:        " + Fechas.texto(inodo.modificado()));
-        System.out.println("Tamano:            " + inodo.tamanio() + " bytes");
-        System.out.println("Enlaces:           " + inodo.enlaces());
+        System.out.println("Modificado: " + Fechas.texto(inodo.modificado()));
+        System.out.println("Tamano: " + inodo.tamanio() + " bytes");
+        System.out.println("Enlaces: " + inodo.enlaces());
         if (esArchivo) {
             int veces = fs.vecesAbierto(inodo.numero());
-            System.out.println("Estado:            " + (veces == 0 ? "Cerrado" : "Abierto (" + veces + " veces)"));
+            System.out.println("Estado: " + (veces == 0 ? "Cerrado" : "Abierto (" + veces + " veces)"));
         }
         mostrarUbicacion(session, fs, inodo);
     }
 
+    // Correccion - Poll: quito los espacios de relleno entre cada etiqueta y su valor.
     // Donde esta guardado en el disco: el i-nodo en la tabla de i-nodos y el contenido en los bloques de datos.
     private void mostrarUbicacion(Session session, FileSystem fs, Inode inodo) throws IOException {
         SuperBlock sb = session.getDisk().getSuperBlock();
         int porBloque = sb.getTamanioBloque() / SuperBlock.TAMANIO_INODO;
         int bloqueInodo = sb.getInicioTablaInodos() + inodo.numero() / porBloque;
-        System.out.println("I-nodo:            " + inodo.numero() + " (bloque " + bloqueInodo
+        System.out.println("I-nodo: " + inodo.numero() + " (bloque " + bloqueInodo
                 + " de la tabla de i-nodos)");
 
         int[] directos = inodo.directos();
@@ -101,9 +103,9 @@ public class ViewFCBCommand implements Command {
             usados++;
         }
         System.out.println("Punteros directos: " + (usados == 0 ? "ninguno" : lista(Arrays.copyOf(directos, usados))));
-        System.out.println("Bloque indirecto:  " + (inodo.indirecto() == 0 ? "ninguno" : inodo.indirecto()));
+        System.out.println("Bloque indirecto: " + (inodo.indirecto() == 0 ? "ninguno" : inodo.indirecto()));
         int[] datos = fs.bloquesDeDatos(inodo.numero());
-        System.out.println("Bloques de datos:  " + (datos.length == 0 ? "ninguno" : datos.length + " (" + lista(datos) + ")"));
+        System.out.println("Bloques de datos: " + (datos.length == 0 ? "ninguno" : datos.length + " (" + lista(datos) + ")"));
     }
 
     private String lista(int[] bloques) {

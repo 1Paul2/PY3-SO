@@ -15,13 +15,13 @@ import java.util.Scanner;
  * una linea sola, Ctrl+X y Enter, ^X o :x.
  *
  * Todo lo que no empiece con ':' se agrega al final del texto. Comandos:
- *   :p              muestra el texto con el numero de cada linea
- *   :a texto        agrega una linea al final (sirve para lineas que empiezan con ':')
- *   :i n texto      inserta una linea antes de la linea n
- *   :e n texto      reemplaza la linea n
- *   :d n            borra la linea n
- *   :h              muestra esta ayuda
- *   :x, ^X, Ctrl+X  sale y pregunta si se guardan los cambios
+ *   :p - muestra el texto con el numero de cada linea
+ *   :a texto - agrega una linea al final (sirve para lineas que empiezan con ':')
+ *   :i n texto - inserta una linea antes de la linea n
+ *   :e n texto - reemplaza la linea n
+ *   :d n - borra la linea n
+ *   :h - muestra esta ayuda
+ *   :x, ^X, Ctrl+X - sale y pregunta si se guardan los cambios
  */
 public class NoteEditor {
     // Caracter que manda la consola al presionar Ctrl+X (codigo ASCII 24).
@@ -159,13 +159,14 @@ public class NoteEditor {
         }
     }
 
+    // Correccion - Poll: la ayuda separa cada comando de su descripcion con un guion en vez de espacios de relleno.
     private void ayuda() {
         System.out.println("Escriba texto para agregarlo al final. Comandos:");
-        System.out.println("  :p              mostrar el texto con numeros de linea");
-        System.out.println("  :a texto        agregar una linea al final");
-        System.out.println("  :i n texto      insertar una linea antes de la linea n");
-        System.out.println("  :e n texto      reemplazar la linea n");
-        System.out.println("  :d n            borrar la linea n");
-        System.out.println("  :x, ^X, Ctrl+X  salir (pregunta si se guarda)");
+        System.out.println("  :p - mostrar el texto con numeros de linea");
+        System.out.println("  :a texto - agregar una linea al final");
+        System.out.println("  :i n texto - insertar una linea antes de la linea n");
+        System.out.println("  :e n texto - reemplazar la linea n");
+        System.out.println("  :d n - borrar la linea n");
+        System.out.println("  :x, ^X, Ctrl+X - salir (pregunta si se guarda)");
     }
 }

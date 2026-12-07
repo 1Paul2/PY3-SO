@@ -19,10 +19,11 @@ import filesystem.users.UserManager;
  * Ejemplo: chmod 75 archivo. Solo puede hacerlo el dueno o root.
  */
 public class ChmodCommand implements Command {
+    // Correccion - Poll: quito los espacios de mas en el mensaje de uso.
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 2) {
-            Mensajes.aviso("Uso: chmod <permisos> <ruta>   (ejemplo: chmod 75 archivo)");
+            Mensajes.aviso("Uso: chmod <permisos> <ruta> (ejemplo: chmod 75 archivo)");
             return;
         }
         FileSystem fs = session.getFileSystem();
