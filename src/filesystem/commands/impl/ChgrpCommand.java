@@ -15,10 +15,10 @@ import filesystem.users.User;
 import filesystem.users.UserManager;
 
 /**
- * chgrp [-R] <grupo> <ruta>: cambia el grupo de un archivo o carpeta.
- * Con -R tambien cambia el grupo de todo lo que esta dentro de la carpeta.
- * Puede usarlo root, o el dueno del archivo si pertenece al grupo nuevo
- * (asi nadie puede darle acceso a un grupo del que no forma parte).
+ * Comando chgrp, que cambia el grupo de un archivo o de una carpeta. Si se usa con la opcion -R,
+ * tambien cambia el grupo de todo lo que esta dentro de la carpeta. Lo puede usar root, o el dueno
+ * del archivo siempre que pertenezca al grupo nuevo. Asi nadie puede darle acceso a un grupo del
+ * que no forma parte.
  */
 public class ChgrpCommand implements Command {
     @Override
@@ -68,7 +68,8 @@ public class ChgrpCommand implements Command {
                 return;
             }
 
-            // Sin -R solo se cambia la entrada indicada; con -R, ella y todo su contenido.
+            // Sin la opcion -R solo se cambia la ruta indicada. Con -R se cambia esa ruta y todo lo
+            // que contiene.
             List<Integer> afectados = recursivo ? fs.recorrer(destino.inodo()) : List.of(destino.inodo());
             int cambiados = 0;
             int omitidos = 0;
@@ -77,12 +78,13 @@ public class ChgrpCommand implements Command {
                     continue;
                 }
                 Inode inodo = fs.consultar(numero);
-                // Un usuario normal solo cambia lo que es suyo; lo de otros se salta.
+                // Un usuario normal solo puede cambiar lo que es suyo, asi que lo que pertenece a
+                // otros se deja igual y se sigue con lo demas.
                 if (!actor.isRoot() && inodo.duenio() != actor.getUid()) {
                     omitidos++;
                     continue;
                 }
-                // Se conservan el dueno y los permisos; solo cambia el grupo.
+                // Se mantienen el dueno y los permisos, y solo cambia el grupo.
                 fs.cambiarAtributos(numero, inodo.duenio(), nuevoGrupo.getGid(), inodo.permisos());
                 cambiados++;
             }

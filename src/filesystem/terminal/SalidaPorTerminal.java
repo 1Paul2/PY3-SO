@@ -7,11 +7,10 @@ import java.io.PrintStream;
 /**
  * Hace que cada terminal vea solo lo que escriben sus propios comandos.
  *
- * Todos los comandos escriben con System.out. Cada terminal adicional corre en
- * su propio hilo, asi que System.out se reemplaza por este objeto, que mira que
- * hilo esta escribiendo y manda el texto a la ventana de esa terminal. Si el
- * hilo no tiene una terminal asignada (la terminal principal), el texto va a la
- * consola original del programa.
+ * Todos los comandos escriben con System.out. Como cada terminal adicional corre en su propio hilo,
+ * System.out se reemplaza por este objeto, que revisa que hilo esta escribiendo y manda el texto a
+ * la ventana de esa terminal. Si el hilo no tiene una terminal asignada, como pasa con la terminal
+ * principal, el texto va a la consola original del programa.
  */
 public final class SalidaPorTerminal extends OutputStream {
     private static SalidaPorTerminal instalada;
@@ -23,7 +22,7 @@ public final class SalidaPorTerminal extends OutputStream {
         this.consolaOriginal = consolaOriginal;
     }
 
-    // Reemplaza System.out una sola vez, al abrir la primera terminal adicional.
+    // Reemplaza System.out una sola vez, cuando se abre la primera terminal adicional.
     public static synchronized SalidaPorTerminal instalar() {
         if (instalada == null) {
             instalada = new SalidaPorTerminal(System.out);
@@ -32,7 +31,7 @@ public final class SalidaPorTerminal extends OutputStream {
         return instalada;
     }
 
-    // Desde ahora, todo lo que escriba el hilo actual va a este destino.
+    // A partir de ahora, todo lo que escriba el hilo actual se envia a este destino.
     public void asignarAlHiloActual(OutputStream destino) {
         destinoDelHilo.set(destino);
     }

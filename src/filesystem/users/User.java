@@ -1,7 +1,8 @@
 package filesystem.users;
 
 /**
- * Usuario: username, nombre completo, hash de contrasena, uid, grupo y HOME.
+ * Un usuario del sistema. Guarda su nombre de usuario, su nombre completo, el hash de su
+ * contrasena, su numero de usuario, su grupo principal y su carpeta personal.
  */
 public class User {
     private final int uid;

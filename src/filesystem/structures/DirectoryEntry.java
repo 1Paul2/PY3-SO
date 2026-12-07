@@ -3,7 +3,10 @@ package filesystem.structures;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 
-/** Entrada fija de 64 bytes: i-nodo y nombre UTF-8 terminado en cero. */
+/**
+ * Una entrada de carpeta. Ocupa siempre 64 bytes: 4 para el numero de i-nodo y el resto para el
+ * nombre, que se guarda en UTF-8 y termina con un byte en cero.
+ */
 public record DirectoryEntry(String nombre, int inodo) {
     public static final int TAMANIO = 64;
     private static final int BYTES_NOMBRE = TAMANIO - Integer.BYTES;

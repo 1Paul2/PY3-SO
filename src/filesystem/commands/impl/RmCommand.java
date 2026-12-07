@@ -122,7 +122,8 @@ public class RmCommand implements Command {
             }
         }
 
-        // El recorrido valida el arbol completo antes de desvincular sus entradas.
+        // Arriba ya se revisaron los permisos de la carpeta y de todo lo que contiene. Recien
+        // despues de comprobar que se puede borrar todo, se quitan las entradas una por una.
         for (Ubicacion entrada : ordenBorrado) {
             fs.borrarEntrada(entrada.padre().inodo(), entrada.nombre());
         }

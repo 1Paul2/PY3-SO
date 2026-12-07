@@ -38,7 +38,8 @@ public class LsCommand implements Command {
         try {
             Ubicacion base = session.getDirectorioActual();
             Ubicacion inicio = args.length > inicioRuta ? PathResolver.resolver(fs, base, args[inicioRuta]) : base;
-            // Se leen los usuarios y grupos una sola vez, para mostrar nombres en vez de numeros.
+            // Se leen los usuarios y los grupos una sola vez, para poder mostrar sus nombres en
+            // lugar de sus numeros.
             UserManager.Registro registro = new UserManager(fs).cargar();
             Map<Integer, String> duenios = new HashMap<>();
             for (User usuario : registro.usuarios()) {
@@ -57,7 +58,8 @@ public class LsCommand implements Command {
     private void listar(Session session, FileSystem fs, Ubicacion inicio, boolean recursivo,
             Map<Integer, String> duenios, Map<Integer, String> grupos) throws IOException {
         PathResolver.exigirDirectorio(fs, inicio);
-        // Ver el contenido de una carpeta requiere poder llegar a ella y el permiso de lectura (4) sobre ella.
+        // Para ver el contenido de una carpeta hay que poder llegar hasta ella y tener permiso de
+        // lectura, que vale 4, sobre ella.
         Permisos.exigirCamino(session, fs, inicio);
         Permisos.exigir(session, fs.consultar(inicio.inodo()), Permisos.LEER);
         ArrayDeque<Ubicacion> pendientes = new ArrayDeque<>();
@@ -71,7 +73,8 @@ public class LsCommand implements Command {
             }
             if (recursivo) {
                 System.out.println(ConsoleColors.BOLD + directorio.rutaAbsoluta() + ":" + ConsoleColors.RESET);
-                // En ls -R, una subcarpeta que no se puede leer se avisa y se salta.
+                // En ls -R, si hay una subcarpeta que no se puede leer, se avisa y se sigue con las
+                // demas.
                 if (!Permisos.tiene(session, fs.consultar(directorio.inodo()), Permisos.LEER)) {
                     Mensajes.error("ls: " + directorio.rutaAbsoluta() + ": Permiso denegado");
                     continue;
@@ -80,7 +83,8 @@ public class LsCommand implements Command {
             for (DirectoryEntry entrada : fs.leerDirectorio(directorio.inodo()).listar()) {
                 Inode inodo = fs.consultar(entrada.inodo());
                 boolean esDirectorio = inodo.tipo() == Inode.Tipo.DIRECTORIO;
-                // Tipo, permisos, dueno, grupo y nombre. Si un id no tiene nombre se muestra el numero.
+                // Cada linea muestra el tipo, los permisos, el dueno, el grupo y el nombre. Si un
+                // dueno o un grupo no tiene nombre registrado, se muestra su numero.
                 String linea = String.format("%-10s %s  %-8s %-8s %s",
                         esDirectorio ? "[DIR]" : "[ARCHIVO]",
                         Permisos.texto(inodo.permisos()),

@@ -6,7 +6,10 @@ import filesystem.disk.Bitmap;
 import filesystem.disk.Disk;
 import filesystem.disk.SuperBlock;
 
-/** Tabla persistente y mapa de i-nodos del volumen. */
+/**
+ * Tabla de i-nodos del disco. Lee y guarda los i-nodos en su zona del disco y usa un mapa de bits
+ * para saber cuales estan libres y cuales ocupados.
+ */
 public final class InodeTable {
     private final Disk disk;
     private final Bitmap ocupacion;

@@ -46,8 +46,8 @@ el contenido de las estructuras internas para comprobarlo.
 ## Objetivos alcanzados
 
 - **format**: crea el disco `.fs` con nombre, tamaño (1–512 MB) y tamaño de bloque (512, 1024, 2048 o 4096 bytes). Escribe el MBR / superbloque en el bloque 0, crea los mapas de bits y la tabla de i-nodos, pide la contraseña de root (con confirmación) y crea `/root`.
-- **Estrategia de asignación indexada**: cada archivo tiene un i-nodo con **10 punteros directos + 1 indirecto** (Silberschatz 14.4.3).
-- **Espacio libre y ocupado** con **mapas de bits** de bloques y de i-nodos (Silberschatz 14.5.1), guardados en el disco.
+- **Estrategia de asignación indexada**: cada archivo tiene un i-nodo con **10 punteros directos + 1 indirecto**.
+- **Espacio libre y ocupado** con **mapas de bits** de bloques y de i-nodos, guardados en el disco.
 - **Directorios** con entradas de tamaño fijo (nombre + número de i-nodo) guardadas en los bloques de datos de la carpeta, y estructura de árbol con `/`, `/root` y `/user/<usuario>`.
 - **Usuarios y grupos** guardados dentro del disco, con contraseñas protegidas (hash PBKDF2 con sal). Grupos `root` y `users` creados por defecto.
 - **Permisos** de dos dígitos (dueño y grupo) revisados en todos los comandos; root siempre tiene permiso.
@@ -307,7 +307,7 @@ sal aleatoria por usuario. Ningún comando puede borrar, mover ni enlazar este a
 
 ## Tabla de archivos abiertos
 
-Sigue el modelo de dos niveles de Silberschatz (14.2):
+Se usa una tabla de dos niveles:
 
 | Tabla | Dónde | Guarda |
 |---|---|---|

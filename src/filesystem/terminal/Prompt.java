@@ -4,8 +4,9 @@ import filesystem.users.User;
 import filesystem.utils.ConsoleColors;
 
 public class Prompt {
-    // usuario@miFS en verde; si es root (administrador) en rojo, como en Linux,
-    // para que se note cuando se esta trabajando con todos los permisos.
+    // Muestra el usuario y el nombre del sistema de archivos. Si el usuario es root, que es el
+    // administrador, se pinta de rojo como en Linux, para que se note que se esta trabajando con
+    // todos los permisos. Los demas usuarios se pintan de verde.
     public String mostrar(Session session) {
         User usuario = session.getUsuarioActual();
         if (usuario == null) {

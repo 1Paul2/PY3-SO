@@ -14,13 +14,16 @@ import filesystem.structures.Directory;
 import filesystem.structures.DirectoryEntry;
 import filesystem.structures.Inode;
 
-/** Guarda usuarios y grupos juntos, en un archivo interno del volumen. */
+/**
+ * Administra los usuarios y los grupos. Los guarda juntos en un archivo interno del disco llamado
+ * .usuarios.
+ */
 public final class UserManager {
     private static final String ARCHIVO = ".usuarios";
     private static final String CABECERA = "PY3-USUARIOS-1";
-    // Grupo comun al que pertenecen todos los usuarios. Los permisos solo tienen
-    // dos digitos (dueno y grupo), asi que las carpetas compartidas como / y /user
-    // usan este grupo para que cualquier usuario pueda entrar a ellas.
+    // Grupo comun al que pertenecen todos los usuarios. Como los permisos solo tienen dos digitos,
+    // uno para el dueno y otro para el grupo, las carpetas compartidas como / y /user usan este
+    // grupo para que cualquier usuario pueda entrar en ellas.
     public static final String GRUPO_USUARIOS = "users";
     public static final int GID_USUARIOS = 1;
     private final FileSystem fs;
@@ -60,8 +63,8 @@ public final class UserManager {
             Group usuarios = new Group(GID_USUARIOS, GRUPO_USUARIOS);
             usuarios.agregarMiembro(root.getNombreUsuario());
             fs.crearEntrada(FileSystem.INODO_RAIZ, "root", Inode.Tipo.DIRECTORIO, 0, 0, 070);
-            // La raiz queda de root y del grupo users: root puede todo (7) y los
-            // demas usuarios pueden listarla y entrar, pero no crear nada en ella (5).
+            // La raiz queda a nombre de root y del grupo users. Root puede hacer todo y los demas
+            // usuarios pueden ver su contenido y entrar, pero no crear nada en ella.
             fs.cambiarAtributos(FileSystem.INODO_RAIZ, 0, GID_USUARIOS, 075);
             guardar(new Registro(List.of(root), List.of(grupo, usuarios)));
         }
@@ -112,8 +115,9 @@ public final class UserManager {
             }
             usuarios.add(new User(uid, nombre, nombreCompleto, principal.getGid(), "/user/" + nombre, hash, sal));
             principal.agregarMiembro(nombre);
-            // Todo usuario nuevo entra tambien al grupo users, para poder usar / y /user.
-            // Un disco formateado antes de existir este grupo simplemente no lo tiene.
+            // Todo usuario nuevo entra tambien al grupo users, para que pueda usar / y /user. Si el
+            // disco se formateo con una version anterior que no tenia este grupo, este paso
+            // simplemente se salta.
             Group comun = grupos.stream().filter(elemento -> elemento.getNombre().equals(GRUPO_USUARIOS))
                     .findFirst().orElse(null);
             if (comun != null) {
@@ -133,8 +137,8 @@ public final class UserManager {
         }
     }
 
-    // Devuelve la carpeta /user y la crea si todavia no existe.
-    // Se crea del grupo users para que todos los usuarios puedan entrar a ella.
+    // Devuelve la carpeta /user y la crea si todavia no existe. Se crea con el grupo users para que
+    // todos los usuarios puedan entrar en ella.
     private int obtenerDirectorioUsuarios(int gidUsuarios) throws IOException {
         int raiz = FileSystem.INODO_RAIZ;
         DirectoryEntry entrada = fs.leerDirectorio(raiz).buscar("user");
@@ -147,7 +151,8 @@ public final class UserManager {
 
     private void revertirHomeSiNoSeGuardo(int padre, String nombre, IOException error) {
         try {
-            // La escritura puede fallar al liberar bloques despues de guardar el registro.
+            // Si guardar el registro fallo, se revisa si el usuario nuevo alcanzo a quedar
+            // guardado. Si no quedo, se borra la carpeta personal que se le habia creado.
             if (cargar().usuarios().stream().noneMatch(usuario -> usuario.getNombreUsuario().equals(nombre))) {
                 Directory directorio = fs.leerDirectorio(padre);
                 DirectoryEntry home = directorio.eliminar(nombre);
@@ -294,9 +299,9 @@ public final class UserManager {
         }
     }
 
-    // Numero de i-nodo del archivo donde se guardan las cuentas, o -1 si todavia no existe.
-    // chmod, chown y chgrp lo usan para no modificarlo: si cambia su dueno o sus permisos,
-    // el disco deja de aceptarlo como registro de cuentas.
+    // Devuelve el numero de i-nodo del archivo donde se guardan las cuentas, o -1 si todavia no
+    // existe. Lo usan chmod, chown y chgrp para no modificarlo, porque si cambia su dueno o sus
+    // permisos el disco deja de aceptarlo como registro de cuentas.
     public int inodoDelRegistro() throws IOException {
         DirectoryEntry entrada = buscarArchivo();
         return entrada == null ? -1 : entrada.inodo();

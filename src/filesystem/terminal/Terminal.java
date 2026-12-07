@@ -16,7 +16,8 @@ public class Terminal {
     public Terminal(Session session) {
         this.session = session;
         this.factory = new CommandFactory();
-        // Usa el lector de la sesion, el mismo que usan los comandos que piden datos.
+        // Usa el mismo lector de teclado de la sesion, que tambien usan los comandos que piden
+        // datos.
         this.scanner = session.getEntrada();
     }
 
@@ -25,13 +26,13 @@ public class Terminal {
             System.out.print(prompt.mostrar(session));
 
             if (!scanner.hasNextLine()) {
-                break; // Salir si no hay más líneas de entrada
+                break; // ya no hay nada mas que leer, asi que termina el ciclo
             }
 
             String input = scanner.nextLine();
 
             if (input.trim().isEmpty()) {
-                continue; // Ignorar líneas vacías
+                continue; // si la linea esta vacia, vuelve a mostrar el prompt
             }
 
             String[] parts = input.trim().split("\\s+");

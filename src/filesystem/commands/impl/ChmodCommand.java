@@ -13,13 +13,13 @@ import filesystem.users.User;
 import filesystem.users.UserManager;
 
 /**
- * chmod <permisos> <ruta>: cambia los permisos de un archivo o carpeta.
- * Los permisos son dos digitos, el primero para el dueno y el segundo para el
- * grupo, cada uno la suma de 4 (leer), 2 (escribir) y 1 (ejecutar).
- * Ejemplo: chmod 75 archivo. Solo puede hacerlo el dueno o root.
+ * Comando chmod, que cambia los permisos de un archivo o de una carpeta. Los permisos se escriben
+ * con dos digitos: el primero es para el dueno y el segundo para el grupo. Cada digito es la suma
+ * de 4 para leer, 2 para escribir y 1 para ejecutar. Por ejemplo, chmod 75 archivo le da todos los
+ * permisos al dueno y al grupo le permite leer y ejecutar. Solo lo pueden usar el dueno del archivo
+ * o root.
  */
 public class ChmodCommand implements Command {
-    // Correccion - Poll: quito los espacios de mas en el mensaje de uso.
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 2) {
@@ -36,7 +36,9 @@ public class ChmodCommand implements Command {
             Mensajes.error("chmod: no hay una sesion de usuario activa");
             return;
         }
-        // Exactamente dos digitos del 0 al 7; parseInt con base 8 los lee como octal (75 -> 075).
+        // Se aceptan exactamente dos digitos entre 0 y 7. Despues se leen como un numero en base 8,
+        // que es la forma en que se guardan los permisos, asi que 75 queda guardado como el octal
+        // 075.
         if (!args[0].matches("[0-7]{2}")) {
             Mensajes.error("chmod: los permisos deben ser dos digitos del 0 al 7 (ejemplo: 75)");
             return;
@@ -55,7 +57,7 @@ public class ChmodCommand implements Command {
                 Mensajes.error("chmod: solo el dueno o root pueden cambiar los permisos");
                 return;
             }
-            // Se conservan el dueno y el grupo; solo cambian los permisos.
+            // Se mantienen el dueno y el grupo, y solo cambian los permisos.
             fs.cambiarAtributos(destino.inodo(), inodo.duenio(), inodo.grupo(), permisos);
             Mensajes.exito("Permisos actualizados");
         } catch (IOException error) {

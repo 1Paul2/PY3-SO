@@ -4,7 +4,11 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 import filesystem.disk.SuperBlock;
 
-/** Registro fijo de la tabla de i-nodos. El bloque cero indica un puntero vacio. */
+/**
+ * Un i-nodo de la tabla de i-nodos. Todos ocupan el mismo tamano y guardan el tipo, el dueno, el
+ * grupo, los permisos, las fechas, el tamano, la cantidad de enlaces y los punteros a los bloques
+ * de datos. Un puntero con valor cero significa que no apunta a ningun bloque.
+ */
 public record Inode(int numero, Tipo tipo, int duenio, int grupo, int permisos,
         long creado, long modificado, int tamanio, int enlaces, int[] directos, int indirecto) {
     public static final int PUNTEROS_DIRECTOS = 10;
@@ -36,8 +40,9 @@ public record Inode(int numero, Tipo tipo, int duenio, int grupo, int permisos,
                 tamanio, enlaces, Arrays.copyOf(bloques, PUNTEROS_DIRECTOS), bloqueIndirecto);
     }
 
-    // Devuelve una copia del i-nodo con otro dueno, grupo y permisos (lo usan chown, chgrp y chmod).
-    // El contenido y las fechas quedan iguales: cambiar quien puede usar el archivo no lo modifica.
+    // Devuelve una copia del i-nodo con otro dueno, grupo y permisos, y la usan chown, chgrp y
+    // chmod. El contenido y las fechas no cambian, porque cambiar quien puede usar el archivo no
+    // modifica el archivo.
     public Inode conAtributos(int nuevoDuenio, int nuevoGrupo, int nuevosPermisos) {
         return new Inode(numero, tipo, nuevoDuenio, nuevoGrupo, nuevosPermisos, creado, modificado,
                 tamanio, enlaces, directos, indirecto);

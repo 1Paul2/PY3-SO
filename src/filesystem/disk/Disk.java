@@ -8,8 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Disco virtual (archivo .fs). Lee y escribe bloques completos con
- * RandomAccessFile.
+ * Representa el disco virtual, que es el archivo .fs. Lee y escribe bloques completos usando
+ * RandomAccessFile, que permite ir directo a cualquier posicion del archivo.
  */
 public class Disk implements AutoCloseable {
     private final RandomAccessFile diskFile;
@@ -79,14 +79,13 @@ public class Disk implements AutoCloseable {
         }
     }
 
-    // Recibe un bloque n y devuelve un arreglo de bytes con los datos del bloque.
+    // Recibe el numero de un bloque y devuelve sus datos como un arreglo de bytes.
     public synchronized byte[] readBlock(int n) throws IOException {
         validarBloque(n);
         byte[] datos = new byte[superBlock.getTamanioBloque()];
-        // Mueve el puntero del archivo al inicio del bloque n y lee los datos en el
-        // arreglo.
+        // Mueve el puntero del archivo al inicio del bloque.
         diskFile.seek((long) n * superBlock.getTamanioBloque());
-        // Lee los datos del bloque en el arreglo de bytes.
+        // Lee el bloque completo y lo guarda en el arreglo.
         diskFile.readFully(datos);
         return datos;
     }
@@ -97,8 +96,8 @@ public class Disk implements AutoCloseable {
             throw new IOException("Los datos exceden el tamano de un bloque");
         }
         /*
-         * Mueve el puntero del archivo al inicio del bloque n y escribe los
-         * datos del arreglo en el bloque.
+         * Mueve el puntero del archivo al inicio del bloque y escribe ahi los datos. Si los datos
+         * son mas cortos que un bloque, se completan con ceros.
          */
         diskFile.seek((long) n * superBlock.getTamanioBloque());
         diskFile.write(Arrays.copyOf(datos, superBlock.getTamanioBloque()));
@@ -120,9 +119,8 @@ public class Disk implements AutoCloseable {
     }
 
     /**
-     * Crea un disco nuevo borra lo que hubiera en el archivo,
-     * lo llena de ceros hasta el tamano total y guarda el superbloque en el
-     * bloque 0. Se escribe en trozos de 64 KB para que sea rapido.
+     * Crea un disco nuevo. Borra lo que hubiera en el archivo, lo llena de ceros hasta el tamano
+     * total y guarda el superbloque en el bloque 0. Escribe en partes de 64 KB para que sea rapido.
      */
     public static Disk crear(String ruta, SuperBlock superBlock) throws IOException {
         validarSuperbloque(superBlock, superBlock.getDiskSize());

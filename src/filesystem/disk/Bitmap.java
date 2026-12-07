@@ -4,7 +4,11 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.BitSet;
 
-/** Mapa persistente de elementos libres y ocupados. */
+/**
+ * Mapa de bits que se guarda en el disco y marca que elementos estan libres y cuales estan
+ * ocupados. Cada bit representa un bloque o un i-nodo: un 1 significa ocupado y un 0 significa
+ * libre.
+ */
 public final class Bitmap {
     private final Disk disk;
     private final int inicio;

@@ -7,9 +7,9 @@ import filesystem.terminal.GestorTerminales;
 import filesystem.terminal.Session;
 
 /**
- * Abre otra terminal sobre el mismo disco, en una ventana nueva. Cada terminal
- * tiene su propio usuario y su propia carpeta actual (su propio "ambiente"),
- * y todas trabajan sobre el mismo sistema de archivos al mismo tiempo.
+ * Comando newterm, que abre otra terminal sobre el mismo disco en una ventana nueva. Cada terminal
+ * tiene su propio usuario y su propia carpeta actual, es decir, su propio ambiente, y todas
+ * trabajan sobre el mismo sistema de archivos al mismo tiempo.
  */
 public class NewtermCommand implements Command {
     @Override

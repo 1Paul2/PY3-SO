@@ -8,14 +8,13 @@ import filesystem.disk.SuperBlock;
 import filesystem.terminal.Session;
 
 /**
- * Muestra la informacion del sistema de archivos: nombre, tamano, espacio
- * usado y disponible. Los datos salen del superbloque (bloque de control del
- * volumen, Silberschatz 14.2.1) y del mapa de bits de bloques (14.5.1).
+ * Comando infoFS, que muestra la informacion del sistema de archivos: el nombre, el tamano, el
+ * espacio usado y el espacio disponible. Estos datos salen del superbloque, que es el bloque de
+ * control del volumen, y del mapa de bits de bloques, que marca cuales bloques estan ocupados.
  */
 public class InfoFSCommand implements Command {
     private static final double BYTES_POR_MB = 1024 * 1024;
 
-    // Correccion - Poll: quito los espacios de relleno entre cada etiqueta y su valor.
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 0) {
@@ -45,9 +44,9 @@ public class InfoFSCommand implements Command {
         mostrarDetalle(sb, usado, inodosUsados);
     }
 
-    // Correccion - Poll: quito los espacios de relleno entre cada etiqueta y su valor.
-    // Detalle para comprobar los numeros de arriba con las estructuras del disco:
-    // el espacio usado es la cantidad de bloques marcados en el mapa de bits por el tamano de bloque.
+    // Muestra un detalle que permite comprobar los numeros de arriba con las estructuras del disco.
+    // El espacio usado se calcula contando los bloques marcados como ocupados en el mapa de bits y
+    // multiplicandolos por el tamano de bloque.
     private void mostrarDetalle(SuperBlock sb, long usado, int inodosUsados) {
         int totalBloques = sb.getTotalBloques();
         int bloquesUsados = (int) (usado / sb.getTamanioBloque());
@@ -69,17 +68,21 @@ public class InfoFSCommand implements Command {
         System.out.println("  " + rango(sb.getInicioDatos(), totalBloques - 1) + "Datos");
     }
 
-    // Correccion - Poll: el rango ya no se rellena con espacios para alinear columnas.
+    // Arma el texto de un rango de bloques. Si es un solo bloque dice Bloque y el numero, y si son
+    // varios dice Bloques con el primero y el ultimo.
     private String rango(int desde, int hasta) {
         return desde == hasta ? "Bloque " + desde + ": " : "Bloques " + desde + " - " + hasta + ": ";
     }
 
-    // 3407872 bytes -> "3.25 MB (3407872 bytes)". Se muestran los bytes para que el numero se pueda comprobar.
+    // Convierte una cantidad de bytes en megabytes y muestra tambien los bytes exactos, para que el
+    // numero se pueda comprobar. Por ejemplo, 3407872 bytes se muestra como 3.25 MB seguido de los
+    // bytes.
     static String megas(long bytes) {
         return String.format(Locale.ROOT, "%.2f MB (%d bytes)", bytes / BYTES_POR_MB, bytes);
     }
 
-    // Correccion - Poll: el porcentaje se separa con una coma en vez de dos espacios.
+    // Calcula que porcentaje del total representa una parte y lo devuelve listo para mostrarlo
+    // despues de una coma.
     static String porcentaje(long parte, long total) {
         return String.format(Locale.ROOT, ", %.1f%%", total == 0 ? 0.0 : parte * 100.0 / total);
     }

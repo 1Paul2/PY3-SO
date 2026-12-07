@@ -8,12 +8,11 @@ import filesystem.structures.TablaArchivosTerminal.Entrada;
 import filesystem.terminal.Session;
 
 /**
- * Muestra las dos tablas de archivos abiertos (Silberschatz 14.2): el total de
- * archivos abiertos en todo el sistema, sumando todas las terminales, y la
- * lista de lo que tiene abierto esta terminal.
+ * Comando viewFilesOpen, que muestra las dos tablas de archivos abiertos. Primero muestra el total
+ * de archivos abiertos en todo el sistema, sumando todas las terminales, y despues la lista de lo
+ * que tiene abierto esta terminal.
  */
 public class ViewFilesOpenCommand implements Command {
-    // Correccion - Poll: separo los datos de cada archivo abierto con comas en vez de dobles espacios.
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 0) {

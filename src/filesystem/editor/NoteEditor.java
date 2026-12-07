@@ -6,30 +6,28 @@ import java.util.List;
 import java.util.Scanner;
 
 /**
- * Editor de texto 'note'. Trabaja por lineas, como los editores de consola
- * clasicos (ed): el texto se guarda en una lista de lineas en memoria y el
- * archivo no se toca hasta que el usuario decide guardar al salir.
+ * Editor de texto note. Trabaja por lineas, igual que los editores de consola clasicos como ed. El
+ * texto se guarda en una lista de lineas en memoria y el archivo no se modifica hasta que el
+ * usuario decide guardar al salir.
  *
- * Una consola de Java entrega lo escrito recien al presionar Enter, asi que
- * Ctrl+X no se puede detectar en el momento. Por eso se sale escribiendo, en
- * una linea sola, Ctrl+X y Enter, ^X o :x.
+ * Una consola de Java entrega lo que se escribe recien cuando se presiona Enter, asi que no puede
+ * detectar Ctrl+X en el momento en que se presiona. Por eso, para salir se escribe Ctrl+X y luego
+ * Enter en una linea sola, o tambien ^X o :x.
  *
- * Todo lo que no empiece con ':' se agrega al final del texto. Comandos:
- *   :p - muestra el texto con el numero de cada linea
- *   :a texto - agrega una linea al final (sirve para lineas que empiezan con ':')
- *   :i n texto - inserta una linea antes de la linea n
- *   :e n texto - reemplaza la linea n
- *   :d n - borra la linea n
- *   :h - muestra esta ayuda
- *   :x, ^X, Ctrl+X - sale y pregunta si se guardan los cambios
+ * Todo lo que no empieza con dos puntos se agrega al final del texto. Lo que empieza con dos puntos
+ * es un comando del editor: :p muestra el texto con el numero de cada linea, :a agrega una linea al
+ * final y sirve para lineas que empiezan con dos puntos, :i inserta una linea antes de la linea
+ * indicada, :e reemplaza una linea, :d borra una linea, :h muestra la ayuda y :x sale preguntando
+ * si se guardan los cambios.
  */
 public class NoteEditor {
-    // Caracter que manda la consola al presionar Ctrl+X (codigo ASCII 24).
+    // Caracter que envia la consola cuando se presiona Ctrl+X, que es el codigo ASCII 24.
     private static final String CTRL_X = "\u0018";
 
     private final List<String> lineas = new ArrayList<>();
     private boolean modificado;
-    // Si el usuario puede leer pero no escribir, solo se deja ver el texto (:p) y salir.
+    // Si el usuario puede leer el archivo pero no escribir en el, solo puede ver el texto con :p y
+    // salir.
     private final boolean soloLectura;
 
     public NoteEditor(String contenido) {
@@ -43,13 +41,13 @@ public class NoteEditor {
         }
     }
 
-    // Texto final del archivo: las lineas unidas con saltos de linea.
+    // Devuelve el texto final del archivo, con las lineas unidas por saltos de linea.
     public String contenido() {
         return lineas.isEmpty() ? "" : String.join("\n", lineas) + "\n";
     }
 
-    // Muestra el archivo y lee comandos hasta que el usuario sale.
-    // Devuelve true si hay que guardar: hubo cambios y el usuario respondio que si.
+    // Muestra el archivo y lee comandos hasta que el usuario sale. Devuelve true si hay que
+    // guardar, es decir, si hubo cambios y el usuario respondio que si.
     public boolean editar(Scanner entrada, String nombre) {
         System.out.println("--- note: " + nombre + (soloLectura ? " [solo lectura]" : "")
                 + " (:h ayuda, :x o ^X salir) ---");
@@ -68,7 +66,8 @@ public class NoteEditor {
                 modificado = true;
             }
         }
-        // Se acabo la entrada (Ctrl+D / Ctrl+Z): no hay a quien preguntar, no se guarda.
+        // Se acabo la entrada, por ejemplo con Ctrl+D o Ctrl+Z. Como no hay a quien preguntar, no
+        // se guarda nada.
         return false;
     }
 
@@ -96,7 +95,8 @@ public class NoteEditor {
         }
     }
 
-    // Separa el comando en sus partes: ":e 3 hola mundo" -> [":e", "3", "hola mundo"].
+    // Separa el comando en sus partes. Por ejemplo, :e 3 hola mundo se separa en el comando :e, el
+    // numero 3 y el texto hola mundo.
     private void ejecutar(String linea) {
         String[] partes = linea.split(" ", 3);
         switch (partes[0]) {
@@ -107,7 +107,8 @@ public class NoteEditor {
                 modificado = true;
             }
             case ":i" -> {
-                // Se puede insertar despues de la ultima linea (n = cantidad + 1).
+                // Se puede insertar despues de la ultima linea, por eso el numero puede llegar
+                // hasta la cantidad de lineas mas uno.
                 int numero = numeroDeLinea(partes, lineas.size() + 1);
                 if (numero > 0) {
                     lineas.add(numero - 1, partes.length > 2 ? partes[2] : "");
@@ -132,7 +133,8 @@ public class NoteEditor {
         }
     }
 
-    // Lee el numero de linea del comando. Devuelve 0 y avisa si falta o no esta entre 1 y maximo.
+    // Lee el numero de linea que viene en el comando. Si falta o no esta entre 1 y el maximo, avisa
+    // al usuario y devuelve 0.
     private int numeroDeLinea(String[] partes, int maximo) {
         if (partes.length < 2) {
             Mensajes.error("Falta el numero de linea");
@@ -144,7 +146,8 @@ public class NoteEditor {
                 return numero;
             }
         } catch (NumberFormatException error) {
-            // Se avisa abajo, igual que un numero fuera de rango.
+            // Si no es un numero se avisa mas abajo, igual que cuando el numero esta fuera de
+            // rango.
         }
         Mensajes.error("Linea invalida: " + partes[1]);
         return 0;
@@ -159,7 +162,6 @@ public class NoteEditor {
         }
     }
 
-    // Correccion - Poll: la ayuda separa cada comando de su descripcion con un guion en vez de espacios de relleno.
     private void ayuda() {
         System.out.println("Escriba texto para agregarlo al final. Comandos:");
         System.out.println("  :p - mostrar el texto con numeros de linea");

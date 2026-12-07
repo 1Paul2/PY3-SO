@@ -36,11 +36,12 @@ public class TouchCommand implements Command {
         }
         try {
             Destino destino = PathResolver.resolverDestino(fs, session.getDirectorioActual(), ruta);
-            // Crear dentro de una carpeta requiere poder llegar a ella, escribir en ella (2) y entrar a ella (1).
+            // Para crear algo dentro de una carpeta hay que poder llegar hasta ella, tener permiso
+            // de escritura, que vale 2, y permiso para entrar, que vale 1.
             Permisos.exigirCamino(session, fs, destino.padre());
             Permisos.exigir(session, fs.consultar(destino.padre().inodo()), Permisos.ESCRIBIR | Permisos.EJECUTAR);
-            // El archivo nuevo es de quien lo crea y de su grupo principal.
-            // Permisos 64: el dueno puede leer y escribir y su grupo solo leer.
+            // El archivo nuevo pertenece a quien lo crea y a su grupo principal. Se crea con
+            // permisos 64, es decir, el dueno puede leer y escribir y su grupo solo puede leer.
             fs.crearEntrada(destino.padre().inodo(), destino.nombre(), Inode.Tipo.ARCHIVO,
                     usuario.getUid(), usuario.getGid(), 064);
             Mensajes.exito("Archivo creado");

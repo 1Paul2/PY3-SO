@@ -4,7 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Grupo: nombre y gid.
+ * Un grupo de usuarios. Tiene un nombre, un numero de grupo y la lista de los usuarios que son
+ * miembros.
  */
 public class Group {
     private final int gid;
@@ -29,7 +30,8 @@ public class Group {
         return miembros;
     }
 
-    // Agrega el usuario si no estaba. Devuelve true si lo agrego y false si ya era miembro.
+    // Agrega el usuario al grupo si todavia no estaba. Devuelve true si lo agrego y false si ya era
+    // miembro.
     public boolean agregarMiembro(String nombreUsuario) {
         if (miembros.contains(nombreUsuario)) {
             return false;
@@ -57,7 +59,8 @@ public class Group {
         String nombre = partes[0];
         Group grupo = new Group(gid, nombre);
 
-        // Si no hay miembros el campo viene vacio; "".split(",") daria un miembro sin nombre.
+        // Si el grupo no tiene miembros, el campo viene vacio. Se revisa antes porque separar un
+        // texto vacio por comas daria un miembro sin nombre.
         if (!partes[2].isEmpty()) {
             for (String miembro : partes[2].split(",")) {
                 grupo.agregarMiembro(miembro);

@@ -8,11 +8,10 @@ import java.net.InetAddress;
 import java.net.Socket;
 
 /**
- * Programa que corre en cada ventana de terminal adicional. No abre el disco:
- * solo se conecta al programa principal (GestorTerminales), le manda lo que el
- * usuario escribe y muestra lo que el programa responde.
- *
- * Uso: java -cp out filesystem.terminal.TerminalRemota <puerto>
+ * Programa que corre en cada ventana de terminal adicional. No abre el disco, solo se conecta al
+ * programa principal a traves de GestorTerminales, le envia lo que el usuario escribe y muestra lo
+ * que el programa le responde. Se ejecuta con java filesystem.terminal.TerminalRemota seguido del
+ * numero de puerto.
  */
 public final class TerminalRemota {
     private TerminalRemota() {
@@ -24,10 +23,10 @@ public final class TerminalRemota {
             return;
         }
         try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), Integer.parseInt(args[0]))) {
-            // Un hilo muestra en pantalla lo que llega del programa principal...
+            // Un hilo muestra en pantalla lo que llega del programa principal.
             Thread pantalla = new Thread(() -> copiar(socket, true));
             pantalla.start();
-            // ...y este hilo manda lo que se escribe en el teclado.
+            // Este otro hilo envia lo que el usuario escribe en el teclado.
             copiar(socket, false);
             pantalla.join();
         } catch (IOException | NumberFormatException error) {
@@ -36,7 +35,8 @@ public final class TerminalRemota {
             Thread.currentThread().interrupt();
         }
         System.out.println("Terminal cerrada.");
-        // Al terminar, el hilo del teclado puede seguir esperando una tecla: se cierra todo.
+        // Al terminar, el hilo del teclado puede quedarse esperando una tecla, asi que se cierra
+        // todo el programa.
         System.exit(0);
     }
 
@@ -51,7 +51,8 @@ public final class TerminalRemota {
                 hacia.flush();
             }
             if (haciaPantalla) {
-                // El programa principal cerro la conexion (exit): no hace falta seguir leyendo el teclado.
+                // El programa principal cerro la conexion, por ejemplo con exit, asi que ya no hace
+                // falta seguir leyendo el teclado.
                 System.out.println();
                 System.out.println("Terminal cerrada.");
                 System.exit(0);

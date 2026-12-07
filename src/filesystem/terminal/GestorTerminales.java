@@ -14,11 +14,11 @@ import java.util.List;
 /**
  * Permite abrir varias terminales sobre el mismo disco al mismo tiempo.
  *
- * El programa principal es el unico que tiene abierto el disco. Cada terminal
- * nueva es otra ventana (TerminalRemota) que se conecta a el por un puerto local;
- * aqui se le crea su propia sesion en un hilo aparte. Asi todas las terminales
- * comparten el mismo FileSystem y la misma tabla general de archivos abiertos,
- * y cada una tiene su usuario, su carpeta actual y su tabla de archivos abiertos.
+ * El programa principal es el unico que tiene abierto el disco. Cada terminal nueva es otra
+ * ventana, TerminalRemota, que se conecta al programa principal por un puerto de la misma
+ * computadora. Aqui se le crea su propia sesion en un hilo aparte. Asi todas las terminales
+ * comparten el mismo sistema de archivos y la misma tabla general de archivos abiertos, y cada una
+ * tiene su usuario, su carpeta actual y su propia tabla de archivos abiertos.
  */
 public final class GestorTerminales {
     private static final GestorTerminales INSTANCIA = new GestorTerminales();
@@ -35,11 +35,11 @@ public final class GestorTerminales {
         return INSTANCIA;
     }
 
-    // Abre una ventana nueva conectada a este programa. Si no se puede abrir la
-    // ventana, muestra el comando para abrirla a mano.
+    // Abre una ventana nueva conectada a este programa. Si no se puede abrir la ventana, muestra el
+    // comando para abrirla a mano.
     public synchronized void abrirTerminal(Session origen) throws IOException {
         if (servidor == null) {
-            // Solo acepta conexiones de esta misma computadora.
+            // Solo acepta conexiones que vienen de esta misma computadora.
             servidor = new ServerSocket(0, 0, InetAddress.getLoopbackAddress());
             Thread aceptador = new Thread(this::aceptar, "Aceptar terminales");
             aceptador.setDaemon(true);
@@ -53,7 +53,8 @@ public final class GestorTerminales {
 
         if (System.getProperty("os.name").toLowerCase().contains("win")) {
             try {
-                // "start" abre una ventana de consola nueva; el primer texto es el titulo de la ventana.
+                // El comando start de Windows abre una ventana de consola nueva. El primer texto
+                // que recibe es el titulo de la ventana.
                 new ProcessBuilder("cmd", "/c", "start", "Sistema de archivos - terminal", java, "-cp", clases,
                         clase, puerto).start();
                 Mensajes.exito("Se abrio una terminal nueva en otra ventana.");
@@ -70,13 +71,13 @@ public final class GestorTerminales {
         return conectadas.size();
     }
 
-    // La usa la terminal principal al salir: corta la conexion de todas las demas.
+    // La usa la terminal principal al salir para cortar la conexion de todas las demas terminales.
     public synchronized void cerrarTodas() {
         for (Socket socket : conectadas) {
             try {
                 socket.close();
             } catch (IOException error) {
-                // Si ya estaba cerrada no hay nada mas que hacer.
+                // Si la conexion ya estaba cerrada, no hay nada mas que hacer.
             }
         }
         conectadas.clear();
@@ -84,7 +85,7 @@ public final class GestorTerminales {
             try {
                 servidor.close();
             } catch (IOException error) {
-                // Igual que arriba.
+                // Si el servidor ya estaba cerrado, tampoco hay nada mas que hacer.
             }
             servidor = null;
         }
@@ -107,13 +108,13 @@ public final class GestorTerminales {
                 hilo.setDaemon(true);
                 hilo.start();
             } catch (IOException error) {
-                return; // El servidor se cerro.
+                return; // el servidor se cerro, asi que ya no llegan mas terminales
             }
         }
     }
 
-    // Corre en el hilo de la terminal nueva: pide iniciar sesion y despues lee comandos
-    // igual que la terminal principal, hasta que el usuario escribe exit o cierra la ventana.
+    // Corre en el hilo de la terminal nueva. Pide iniciar sesion y despues lee comandos igual que
+    // la terminal principal, hasta que el usuario escribe exit o cierra la ventana.
     private void atender(Socket socket, int numero) {
         try (socket; InputStream teclado = socket.getInputStream(); OutputStream pantalla = socket.getOutputStream()) {
             SalidaPorTerminal.instalar().asignarAlHiloActual(pantalla);
@@ -126,7 +127,7 @@ public final class GestorTerminales {
                 new Terminal(session).iniciar();
             }
         } catch (IOException error) {
-            // La ventana se cerro o el disco ya no esta disponible: termina esta terminal.
+            // Si la ventana se cerro o el disco ya no esta disponible, esta terminal termina.
         } finally {
             synchronized (this) {
                 conectadas.remove(socket);

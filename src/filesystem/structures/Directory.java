@@ -6,7 +6,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Contenido de un directorio almacenado en los bloques de su i-nodo. */
+/**
+ * Contenido de una carpeta. Es la lista de entradas, cada una con un nombre y un numero de i-nodo,
+ * que se guarda en los bloques de datos del i-nodo de la carpeta.
+ */
 public final class Directory {
     private final Map<String, DirectoryEntry> entradas = new LinkedHashMap<>();
 

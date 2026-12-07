@@ -17,7 +17,10 @@ import filesystem.structures.Inode;
 import filesystem.structures.InodeTable;
 import filesystem.structures.OpenFileTable;
 
-/** Acceso por i-nodo al contenido y al espacio del volumen. */
+/**
+ * Es el centro del sistema de archivos. A partir del numero de i-nodo permite leer y escribir el
+ * contenido de archivos y carpetas, y lleva el control de los bloques libres y ocupados del disco.
+ */
 public final class FileSystem {
     public static final int INODO_RAIZ = 0;
 
@@ -38,7 +41,8 @@ public final class FileSystem {
     }
 
     public synchronized void inicializarRaiz() throws IOException {
-        // Las imagenes del formateador anterior solo contenian el superbloque.
+        // Si el disco es de una version anterior del programa, que solo guardaba el superbloque, se
+        // marcan como ocupados los bloques reservados para las estructuras del sistema.
         if (bloques.ocupados() == 0 && inodos.ocupados() == 0) {
             for (int bloque = 0; bloque < inicioDatos; bloque++) {
                 bloques.marcar(bloque, true);
@@ -90,7 +94,9 @@ public final class FileSystem {
             guardarDirectorio(padre, directorio);
         } catch (IOException error) {
             try {
-                // La escritura puede fallar al liberar los bloques anteriores, despues de guardar la entrada.
+                // Si guardar la carpeta fallo, se revisa si la entrada nueva alcanzo a quedar
+                // guardada. Si no quedo, se borra el i-nodo recien creado para no dejarlo perdido
+                // en el disco.
                 if (leerDirectorio(padre).buscar(nombre) == null) {
                     eliminar(nuevo.numero());
                 }
@@ -126,7 +132,9 @@ public final class FileSystem {
 
         destino.agregar(nueva);
         try {
-            // Primero se enlaza el destino para que el i-nodo siempre tenga una entrada.
+            // Primero se agrega el nombre en la carpeta de destino y despues se quita de la carpeta
+            // de origen. Asi, si algo falla a mitad de camino, el archivo nunca se queda sin una
+            // entrada que apunte a el.
             guardarDirectorio(padreDestino, destino);
             origen.eliminar(nombreOrigen);
             guardarDirectorio(padreOrigen, origen);
@@ -159,7 +167,9 @@ public final class FileSystem {
             guardarDirectorio(padre, directorio);
         } catch (IOException error) {
             try {
-                // Un fallo al liberar bloques anteriores puede ocurrir despues de publicar la entrada.
+                // Si guardar la carpeta fallo, se revisa si el enlace nuevo alcanzo a quedar
+                // guardado. Si no quedo, el contador de enlaces del archivo vuelve a su valor
+                // anterior.
                 if (leerDirectorio(padre).buscar(nombre) == null) {
                     inodos.guardar(archivo);
                 }
@@ -202,15 +212,15 @@ public final class FileSystem {
     }
 
     // Cambia el dueno, el grupo y los permisos de un i-nodo y lo guarda en la tabla de i-nodos.
-    // Quien llama decide que valores cambian; los demas se pasan tal como estaban.
+    // Quien lo llama decide que valores cambian, y los que no cambian se pasan tal como estaban.
     public synchronized void cambiarAtributos(int numero, int duenio, int grupo, int permisos) throws IOException {
         Inode actual = inodos.leer(numero);
         inodos.guardar(actual.conAtributos(duenio, grupo, permisos));
     }
 
-    // Devuelve el i-nodo inicial y, si es una carpeta, todos los que estan dentro de ella
-    // en cualquier nivel (recorrido por niveles). Lo usan chown -R y chgrp -R.
-    // El conjunto de visitados evita repetir un i-nodo que aparezca en dos carpetas.
+    // Devuelve el i-nodo inicial y, si es una carpeta, todos los que hay dentro de ella en
+    // cualquier nivel, recorriendolos nivel por nivel. Lo usan chown -R y chgrp -R. Se lleva la
+    // cuenta de los i-nodos ya visitados para no repetir uno que aparezca en dos carpetas.
     public synchronized List<Integer> recorrer(int inicio) throws IOException {
         List<Integer> resultado = new ArrayList<>();
         Set<Integer> visitados = new HashSet<>();
@@ -242,13 +252,14 @@ public final class FileSystem {
         return archivosAbiertos.cantidadArchivos();
     }
 
-    // Cuantas veces esta abierto el archivo ahora mismo; 0 significa cerrado.
+    // Devuelve cuantas veces esta abierto el archivo en este momento. Si devuelve 0, el archivo
+    // esta cerrado.
     public int vecesAbierto(int numero) {
         return archivosAbiertos.aperturas(numero);
     }
 
-    // Numeros de los bloques de datos del i-nodo, en orden, incluidos los que se
-    // alcanzan por el bloque indirecto. Sirve para mostrar donde esta guardado un archivo.
+    // Devuelve en orden los numeros de los bloques de datos del i-nodo, incluidos los que se
+    // encuentran a traves del bloque indirecto. Sirve para mostrar donde esta guardado un archivo.
     public synchronized int[] bloquesDeDatos(int numero) throws IOException {
         return bloquesDe(inodos.leer(numero));
     }

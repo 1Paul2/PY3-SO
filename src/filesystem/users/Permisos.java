@@ -7,14 +7,13 @@ import filesystem.structures.Inode;
 import filesystem.terminal.Session;
 
 /**
- * Regla de proteccion de archivos (Silberschatz, seccion 13.4): cada archivo
- * tiene un dueno, un grupo y dos digitos de permisos, uno para el dueno y otro
- * para el grupo. Cada digito es la suma de 4 (leer), 2 (escribir) y 1
- * (ejecutar; en una carpeta significa poder entrar a ella).
+ * Regla de proteccion de archivos. Cada archivo tiene un dueno, un grupo y dos digitos de permisos,
+ * uno para el dueno y otro para el grupo. Cada digito es la suma de 4 para leer, 2 para escribir y
+ * 1 para ejecutar. En una carpeta, ejecutar significa poder entrar en ella.
  *
- * Los permisos se guardan en octal: en 075 el 7 es del dueno y el 5 del grupo.
- * Como cada digito octal ocupa 3 bits, el del dueno se obtiene corriendo 3 bits
- * a la derecha (>> 3) y el del grupo quedandose con los ultimos 3 bits (& 7).
+ * Los permisos se guardan en octal. En 075, el 7 es del dueno y el 5 del grupo. Como cada digito
+ * octal ocupa 3 bits, el digito del dueno se obtiene corriendo los bits 3 posiciones a la derecha,
+ * y el del grupo quedandose con los ultimos 3 bits.
  */
 public final class Permisos {
     public static final int LEER = 4;
@@ -32,12 +31,11 @@ public final class Permisos {
         return permisos & 7;
     }
 
-    // Dice si el usuario de la sesion tiene el permiso pedido sobre el i-nodo.
-    // Se puede pedir mas de uno a la vez sumandolos (ESCRIBIR | EJECUTAR): hacen falta todos.
-    // - root siempre tiene permiso.
-    // - Si es el dueno, se usa el digito del dueno.
-    // - Si no, y pertenece al grupo del archivo, se usa el digito del grupo.
-    // - Si no es ninguna de las dos cosas, no tiene ningun permiso.
+    // Dice si el usuario de la sesion tiene el permiso pedido sobre el i-nodo. Se pueden pedir
+    // varios permisos a la vez combinandolos, y en ese caso hacen falta todos. Root siempre tiene
+    // permiso. Si el usuario es el dueno, se usa el digito del dueno. Si no lo es pero pertenece al
+    // grupo del archivo, se usa el digito del grupo. Si no es ninguna de las dos cosas, no tiene
+    // ningun permiso.
     public static boolean tiene(Session session, Inode inodo, int permiso) throws IOException {
         User usuario = session.getUsuarioActual();
         if (usuario == null) {
@@ -57,8 +55,8 @@ public final class Permisos {
         return (digito & permiso) == permiso;
     }
 
-    // Convierte los permisos a texto como lo muestra Linux: 075 -> "rwxr-x".
-    // Las tres primeras letras son del dueno y las tres siguientes del grupo.
+    // Convierte los permisos en texto como lo muestra Linux, por ejemplo 075 se muestra como
+    // rwxr-x. Las tres primeras letras son del dueno y las tres siguientes del grupo.
     public static String texto(int permisos) {
         return letras(digitoDuenio(permisos)) + letras(digitoGrupo(permisos));
     }
@@ -69,16 +67,17 @@ public final class Permisos {
                 + ((digito & EJECUTAR) != 0 ? "x" : "-");
     }
 
-    // Revisa que el usuario pueda entrar (1) a cada carpeta del camino hasta la ubicacion,
-    // sin contar la ubicacion misma. Para llegar a /user/ana/docs hay que poder pasar por
-    // /, /user y /user/ana, aunque docs tenga permisos abiertos.
+    // Revisa que el usuario pueda entrar a cada carpeta del camino hasta la ubicacion, sin contar
+    // la ubicacion misma. Por ejemplo, para llegar a /user/ana/docs hay que poder pasar por /, por
+    // /user y por /user/ana, aunque docs tenga permisos abiertos.
     public static void exigirCamino(Session session, FileSystem fs, Ubicacion ubicacion) throws IOException {
         for (Ubicacion carpeta = ubicacion.padre(); carpeta != null; carpeta = carpeta.padre()) {
             exigir(session, fs.consultar(carpeta.inodo()), EJECUTAR);
         }
     }
 
-    // Igual que tiene(), pero si no hay permiso lanza el error para que el comando lo muestre.
+    // Hace lo mismo que tiene, pero si no hay permiso lanza un error para que el comando lo
+    // muestre.
     public static void exigir(Session session, Inode inodo, int permiso) throws IOException {
         if (!tiene(session, inodo, permiso)) {
             throw new IOException("Permiso denegado");

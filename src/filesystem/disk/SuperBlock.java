@@ -6,8 +6,8 @@ import java.util.Arrays;
 public class SuperBlock {
     public static final int MAGIC_NUMBER = 0x50593346;
 
-    // Estrategia de asignacion: indexada. Cada archivo tiene un i-nodo con la
-    // lista de sus bloques 10 punteros directos + 1 puntero indi
+    // La estrategia de asignacion es indexada. Cada archivo tiene un i-nodo con la lista de sus
+    // bloques, que son 10 punteros directos y 1 puntero indirecto.
 
     public static final int ESTRATEGIA_INDEXADA = 3;
     public static final String NOMBRE_ESTRATEGIA = "Indexada (i-nodos: 10 punteros directos + 1 indirecto)";
@@ -15,10 +15,11 @@ public class SuperBlock {
     // Se reserva un i-nodo por cada 4 bloques del disco.
     public static final int BLOQUES_POR_INODO = 4;
 
-    // Cada i-nodo ocupara 128 bytes en la tabla de i-nodos.
+    // Cada i-nodo ocupa 128 bytes en la tabla de i-nodos.
     public static final int TAMANIO_INODO = 128;
 
-    // Cantidad de bytes que ocupa el superbloque dentro del bloque 0 (ver toBytes).
+    // Cantidad de bytes que ocupa el superbloque dentro del bloque 0. El detalle de cada campo esta
+    // en toBytes.
     public static final int TAMANIO_BYTES = 76;
 
     private final String nombreFS;
@@ -33,8 +34,8 @@ public class SuperBlock {
     private final long fechaFormato;
 
     /**
-     * Crea un superbloque nuevo y calcula donde empieza cada
-     * zona del disco. Cada zona empieza justo donde termina la anterior.
+     * Crea un superbloque nuevo y calcula donde empieza cada zona del disco. Cada zona empieza
+     * justo donde termina la anterior.
      */
     public SuperBlock(String nombreFS, int totalBloques, int tamanioBloque) {
         this.nombreFS = nombreFS;
@@ -51,8 +52,8 @@ public class SuperBlock {
     }
 
     /**
-     * Constructor con todos los campos. Lo usa fromBytes para reconstruir un
-     * superbloque que ya estaba guardado en el disco.
+     * Constructor con todos los campos. Lo usa fromBytes para reconstruir un superbloque que ya
+     * estaba guardado en el disco.
      */
     private SuperBlock(String nombreFS, int totalBloques, int tamanioBloque, int totalInodos,
             int inicioBitmapBloques, int inicioBitmapInodos, int inicioTablaInodos, int inicioDatos,
@@ -69,14 +70,15 @@ public class SuperBlock {
         this.fechaFormato = fechaFormato;
     }
 
-    // Cuantos bloques ocupa un bitmap de "cantidad" elementos: 1 bit por
-    // elemento, 8 por byte, y se redondea hacia arriba a bloques completos.
+    // Calcula cuantos bloques ocupa un mapa de bits para cierta cantidad de elementos. Se usa un
+    // bit por elemento y 8 bits por byte, y el resultado se redondea hacia arriba a bloques
+    // completos.
     private static int bloquesBitmap(int cantidad, int tamanioBloque) {
         int bytes = (cantidad + 7) / 8;
         return (bytes + tamanioBloque - 1) / tamanioBloque;
     }
 
-    // Cuantos bloques ocupa la tabla de i-nodos (division hacia arriba).
+    // Calcula cuantos bloques ocupa la tabla de i-nodos, redondeando hacia arriba.
     private static int bloquesTablaInodos(int totalInodos, int tamanioBloque) {
         long bytes = (long) totalInodos * TAMANIO_INODO;
         return (int) ((bytes + tamanioBloque - 1) / tamanioBloque);
@@ -94,7 +96,7 @@ public class SuperBlock {
         return tamanioBloque;
     }
 
-    // Tamano total del disco en bytes (totalBloques * tamanioBloque).
+    // Tamano total del disco en bytes, que es el total de bloques por el tamano de cada bloque.
     public long getDiskSize() {
         return (long) totalBloques * tamanioBloque;
     }
@@ -128,8 +130,8 @@ public class SuperBlock {
     }
 
     /**
-     * Convierte el superbloque en 76 bytes para guardarlo en el bloque 0 del disco.
-     * Los campos se escriben en el mismo orden en que los lee fromBytes.
+     * Convierte el superbloque en 76 bytes para guardarlo en el bloque 0 del disco. Los campos se
+     * escriben en el mismo orden en que despues los lee fromBytes.
      */
     public byte[] toBytes() {
         ByteBuffer buffer = ByteBuffer.allocate(TAMANIO_BYTES);
@@ -150,10 +152,9 @@ public class SuperBlock {
     }
 
     /**
-     * Reconstruye un superbloque a partir de los bytes leidos del bloque 0.
-     * Lee los campos en el mismo orden en que los escribe toBytes().
-     * Lanza IllegalArgumentException si el magic number no coincide, es decir,
-     * si el archivo no es un disco de este sistema de archivos.
+     * Reconstruye un superbloque a partir de los bytes leidos del bloque 0, leyendo los campos en
+     * el mismo orden en que los escribe toBytes. Si el numero magico no coincide, significa que el
+     * archivo no es un disco de este sistema de archivos y se lanza un error.
      */
     public static SuperBlock fromBytes(byte[] datos) {
         ByteBuffer buffer = ByteBuffer.wrap(datos);

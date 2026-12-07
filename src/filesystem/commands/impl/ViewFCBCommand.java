@@ -17,14 +17,13 @@ import filesystem.users.User;
 import filesystem.users.UserManager;
 
 /**
- * Muestra el bloque de control de archivo (FCB) de un archivo o carpeta.
- * En este sistema el FCB es el i-nodo (Silberschatz 14.2.1): guarda el dueno,
- * el grupo, los permisos, las fechas, el tamano y los punteros a los bloques
- * de datos (asignacion indexada, 14.4.3). El nombre no esta en el i-nodo sino
- * en la entrada del directorio que apunta a el.
+ * Comando viewFCB, que muestra el bloque de control de archivo, conocido como FCB, de un archivo o
+ * de una carpeta. En este sistema el FCB es el i-nodo, que guarda el dueno, el grupo, los permisos,
+ * las fechas, el tamano y los punteros a los bloques de datos, que es lo que se conoce como
+ * asignacion indexada. El nombre no se guarda en el i-nodo, sino en la entrada de la carpeta que
+ * apunta a el.
  */
 public class ViewFCBCommand implements Command {
-    // Correccion - Poll: quito los espacios de relleno entre cada etiqueta y su valor.
     @Override
     public void execute(Session session, String[] args) {
         if (args.length != 1) {
@@ -44,7 +43,8 @@ public class ViewFCBCommand implements Command {
         try {
             synchronized (fs) {
                 Ubicacion ubicacion = PathResolver.resolver(fs, session.getDirectorioActual(), args[0], session);
-                // Igual que en Linux (stat), basta con poder llegar al archivo: no hace falta poder leerlo.
+                // Igual que el comando stat de Linux, basta con poder llegar hasta el archivo, sin
+                // necesidad de tener permiso para leerlo.
                 Permisos.exigirCamino(session, fs, ubicacion);
                 mostrar(session, fs, ubicacion, fs.consultar(ubicacion.inodo()));
             }
@@ -88,8 +88,8 @@ public class ViewFCBCommand implements Command {
         mostrarUbicacion(session, fs, inodo);
     }
 
-    // Correccion - Poll: quito los espacios de relleno entre cada etiqueta y su valor.
-    // Donde esta guardado en el disco: el i-nodo en la tabla de i-nodos y el contenido en los bloques de datos.
+    // Muestra donde esta guardado el archivo en el disco: en que bloque de la tabla de i-nodos esta
+    // su i-nodo y en que bloques de datos esta su contenido.
     private void mostrarUbicacion(Session session, FileSystem fs, Inode inodo) throws IOException {
         SuperBlock sb = session.getDisk().getSuperBlock();
         int porBloque = sb.getTamanioBloque() / SuperBlock.TAMANIO_INODO;

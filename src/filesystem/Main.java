@@ -18,8 +18,9 @@ public class Main {
             if (args.length == 1) {
                 session.montar(Disk.abrir(args[0]));
                 Mensajes.exito("Disco abierto: " + args[0]);
-                // Un disco con datos solo se puede usar despues de identificarse:
-                // si nadie inicia sesion, se cierra sin entrar a la terminal.
+                // Si se abrio un disco que ya tiene datos, primero hay que iniciar sesion con un
+                // usuario y su contrasena. Si nadie logra entrar, el programa se cierra sin llegar
+                // a la terminal.
                 if (!session.iniciarSesion()) {
                     Mensajes.error("No se pudo iniciar sesion. Cerrando el sistema de archivos.");
                     return;

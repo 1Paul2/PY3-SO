@@ -8,7 +8,10 @@ import filesystem.structures.Inode;
 import filesystem.terminal.Session;
 import filesystem.users.Permisos;
 
-/** Recorre las entradas de directorio del disco para resolver una ruta. */
+/**
+ * Convierte una ruta escrita por el usuario, como /user/ana/docs, en el i-nodo al que apunta. Para
+ * eso recorre las carpetas del disco una por una, desde la raiz o desde la carpeta actual.
+ */
 public final class PathResolver {
     public static final Ubicacion RAIZ = new Ubicacion(FileSystem.INODO_RAIZ, "", null);
 

@@ -31,11 +31,13 @@ public class MkdirCommand implements Command {
         for (String ruta : args) {
             try {
                 PathResolver.Destino destino = PathResolver.resolverDestino(fs, session.getDirectorioActual(), ruta);
-                // Crear dentro de una carpeta requiere poder llegar a ella, escribir en ella (2) y entrar a ella (1).
+                // Para crear algo dentro de una carpeta hay que poder llegar hasta ella, tener
+                // permiso de escritura, que vale 2, y permiso para entrar, que vale 1.
                 Permisos.exigirCamino(session, fs, destino.padre());
                 Permisos.exigir(session, fs.consultar(destino.padre().inodo()), Permisos.ESCRIBIR | Permisos.EJECUTAR);
-                // La carpeta nueva es de quien la crea y de su grupo principal.
-                // Permisos 75: el dueno puede todo y su grupo puede entrar y listar.
+                // La carpeta nueva pertenece a quien la crea y a su grupo principal. Se crea con
+                // permisos 75, es decir, el dueno puede hacer todo y su grupo puede entrar y ver lo
+                // que contiene.
                 fs.crearEntrada(destino.padre().inodo(), destino.nombre(), Inode.Tipo.DIRECTORIO,
                         usuario.getUid(), usuario.getGid(), 075);
             } catch (IOException error) {

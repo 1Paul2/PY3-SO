@@ -10,13 +10,15 @@ public class ExitCommand implements Command {
 
     @Override
     public void execute(Session session, String[] args) {
-        // Una terminal adicional solo se cierra a si misma: el disco lo siguen usando las demas.
+        // Si esta es una terminal adicional, solo se cierra ella misma, porque las demas terminales
+        // siguen usando el disco.
         if (!session.isPrincipal()) {
             System.out.println("Saliendo de la terminal...");
             session.detener();
             return;
         }
-        // La terminal principal cierra el disco: antes desconecta las demas terminales.
+        // Si es la terminal principal, primero desconecta las demas terminales y despues cierra el
+        // disco.
         GestorTerminales.get().cerrarTodas();
         if (session.getDisk() != null) {
             try {

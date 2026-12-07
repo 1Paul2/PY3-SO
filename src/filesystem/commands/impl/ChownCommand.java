@@ -13,10 +13,10 @@ import filesystem.users.User;
 import filesystem.users.UserManager;
 
 /**
- * chown [-R] <usuario> <ruta>: cambia el dueno de un archivo o carpeta.
- * Con -R tambien cambia el dueno de todo lo que esta dentro de la carpeta.
- * Solo root puede usarlo, igual que en Linux: si cualquiera pudiera regalar
- * archivos, podria hacer pasar como de otro algo que el creo.
+ * Comando chown, que cambia el dueno de un archivo o de una carpeta. Si se usa con la opcion -R,
+ * tambien cambia el dueno de todo lo que esta dentro de la carpeta. Solo root puede usarlo, igual
+ * que en Linux, porque si cualquier usuario pudiera regalar sus archivos podria hacer pasar como de
+ * otra persona algo que el mismo creo.
  */
 public class ChownCommand implements Command {
     @Override
@@ -57,7 +57,8 @@ public class ChownCommand implements Command {
                 return;
             }
 
-            // Sin -R solo se cambia la entrada indicada; con -R, ella y todo su contenido.
+            // Sin la opcion -R solo se cambia la ruta indicada. Con -R se cambia esa ruta y todo lo
+            // que contiene.
             List<Integer> afectados = recursivo ? fs.recorrer(destino.inodo()) : List.of(destino.inodo());
             int cambiados = 0;
             for (int numero : afectados) {
@@ -65,7 +66,7 @@ public class ChownCommand implements Command {
                     continue;
                 }
                 Inode inodo = fs.consultar(numero);
-                // Se conservan el grupo y los permisos; solo cambia el dueno.
+                // Se mantienen el grupo y los permisos, y solo cambia el dueno.
                 fs.cambiarAtributos(numero, nuevoDuenio.getUid(), inodo.grupo(), inodo.permisos());
                 cambiados++;
             }

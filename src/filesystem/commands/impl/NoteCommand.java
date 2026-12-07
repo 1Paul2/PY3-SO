@@ -50,8 +50,9 @@ public class NoteCommand implements Command {
                 Permisos.exigirCamino(session, fs, destino.padre());
                 DirectoryEntry entrada = fs.leerDirectorio(destino.padre().inodo()).buscar(destino.nombre());
                 if (entrada == null) {
-                    // El archivo no existe: se va a crear al guardar, como en nano.
-                    // Crear dentro de una carpeta requiere escribir en ella (2) y entrar a ella (1).
+                    // Si el archivo no existe, se crea al guardar, igual que en el editor nano.
+                    // Para crear algo dentro de una carpeta hay que tener permiso de escritura y
+                    // permiso para entrar en ella.
                     Permisos.exigir(session, fs.consultar(destino.padre().inodo()),
                             Permisos.ESCRIBIR | Permisos.EJECUTAR);
                     numero = -1;
@@ -60,19 +61,20 @@ public class NoteCommand implements Command {
                 } else {
                     Permisos.exigir(session, fs.consultar(destino.padre().inodo()), Permisos.EJECUTAR);
                     Inode inodo = fs.consultar(entrada.inodo());
-                    // Para abrirlo basta con poder leer (4). Si ademas puede escribir (2),
-                    // lo edita; si no, lo ve en modo de solo lectura.
+                    // Para abrir el archivo basta con poder leerlo. Si ademas se puede escribir en
+                    // el, se abre para editar, y si no, se abre en modo de solo lectura.
                     Permisos.exigir(session, inodo, Permisos.LEER);
                     soloLectura = !Permisos.tiene(session, inodo, Permisos.ESCRIBIR);
                     numero = inodo.numero();
-                    // El archivo queda en la tabla de archivos abiertos mientras se edita.
+                    // Mientras se edita, el archivo queda registrado en la tabla de archivos
+                    // abiertos.
                     apertura = session.abrirArchivo(new Ubicacion(numero, destino.nombre(), destino.padre()));
                     contenido = new String(fs.leer(numero), StandardCharsets.UTF_8);
                 }
             }
 
-            // La edicion ocurre fuera del bloque synchronized: mientras el usuario
-            // escribe, las demas terminales pueden seguir usando el disco.
+            // La edicion se hace fuera del bloque synchronized. Asi, mientras el usuario escribe,
+            // las demas terminales pueden seguir usando el disco.
             NoteEditor editor = new NoteEditor(contenido, soloLectura);
             if (!editor.editar(session.getEntrada(), ruta)) {
                 Mensajes.aviso(soloLectura ? "Archivo cerrado" : "No se guardaron cambios");
@@ -94,8 +96,9 @@ public class NoteCommand implements Command {
         }
     }
 
-    // Crea el archivo nuevo a nombre del usuario (permisos 64, igual que touch) y le escribe el texto.
-    // Si el texto no cabe, se borra el archivo recien creado para no dejarlo vacio.
+    // Crea el archivo nuevo a nombre del usuario, con permisos 64 igual que touch, y le escribe el
+    // texto. Si el texto no cabe en el disco, se borra el archivo recien creado para no dejarlo
+    // vacio.
     private void crearConContenido(FileSystem fs, User usuario, Destino destino, byte[] datos) throws IOException {
         int padre = destino.padre().inodo();
         synchronized (fs) {

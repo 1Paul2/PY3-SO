@@ -14,15 +14,14 @@ import filesystem.terminal.Session;
 import filesystem.users.UserManager;
 
 /**
- * Comando format: crea el disco virtual (archivo .fs) con el tamano que pide
- * el usuario, escribe el MBR / superbloque en el bloque 0 y deja el disco
- * abierto en la sesion.
+ * Comando format, que crea el disco virtual. El disco es un archivo con extension .fs y del tamano
+ * que elige el usuario. En el bloque 0 se escribe el MBR, que en este sistema es el superbloque con
+ * la configuracion del disco, y al terminar el disco queda abierto en la sesion.
  *
- * Configuracion del volumen:
- * - Estrategia de asignacion: indexada (i-nodos).
- * - Tamano de bloque: 512, 1024, 2048 o 4096 bytes.
- * - Distribucion: [MBR][bitmap de bloques][bitmap de i-nodos][tabla de
- * i-nodos][datos]
+ * La estrategia de asignacion es indexada, es decir, cada archivo tiene un i-nodo con la lista de
+ * sus bloques. El tamano de bloque puede ser 512, 1024, 2048 o 4096 bytes. El disco se reparte en
+ * este orden: primero el MBR, despues el mapa de bits de bloques, el mapa de bits de i-nodos, la
+ * tabla de i-nodos y al final la zona de datos.
  */
 public class FormatCommand implements Command {
     private static final int BYTES_POR_MB = 1024 * 1024;
@@ -32,8 +31,8 @@ public class FormatCommand implements Command {
 
     @Override
     public void execute(Session session, String[] args) {
-        // Formatear cambia el disco de todas las terminales: solo lo puede hacer la
-        // terminal principal y cuando no hay otras terminales usando el disco.
+        // Formatear cambia el disco que usan todas las terminales. Por eso solo se puede hacer
+        // desde la terminal principal y cuando no hay otras terminales abiertas.
         if (!session.isPrincipal()) {
             Mensajes.error("format: solo se puede usar en la terminal principal");
             return;
@@ -44,8 +43,8 @@ public class FormatCommand implements Command {
         }
         Scanner entrada = session.getEntrada();
 
-        // Pedir los datos del disco. Si el usuario deja la respuesta vacia,
-        // se usa el valor que aparece entre corchetes.
+        // Se piden los datos del disco. Si el usuario presiona Enter sin escribir nada, se usa el
+        // valor que aparece entre corchetes.
         String ruta = pedir(entrada, "Nombre del archivo del disco [miDiscoDuro.fs]: ", "miDiscoDuro.fs");
         if (ruta == null) {
             return;
@@ -58,7 +57,7 @@ public class FormatCommand implements Command {
         if (nombreFS == null) {
             return;
         }
-        // El superbloque reserva 32 bytes para el nombre.
+        // El superbloque tiene espacio para un nombre de hasta 32 bytes.
         if (nombreFS.getBytes().length > 32) {
             Mensajes.error("El nombre del sistema de archivos no puede pasar de 32 caracteres.");
             return;
@@ -84,7 +83,8 @@ public class FormatCommand implements Command {
             return;
         }
 
-        // Si el archivo ya existe, se borrara todo su contenido: pedir confirmacion.
+        // Si el archivo ya existe, se va a borrar todo su contenido, asi que primero se pide
+        // confirmacion.
         if (new File(ruta).exists()) {
             String respuesta = pedir(entrada,
                     "El archivo " + ruta + " ya existe y se borrara todo su contenido. Continuar? (s/n): ", "n");
@@ -106,9 +106,9 @@ public class FormatCommand implements Command {
             session.montar(Disk.crear(ruta, superBlock));
             try {
                 new UserManager(session.getFileSystem()).inicializarRoot(contrasena);
-                // Deja a root con la sesion iniciada y lo lleva a su HOME (/root):
-                // quien formatea el disco es el administrador y sigue trabajando como root.
-                // Se hace antes del finally, que borra la contrasena de la memoria.
+                // Al terminar, root queda con la sesion iniciada y en su carpeta /root, porque
+                // quien formatea el disco es el administrador. Esto se hace antes del bloque
+                // finally, que es donde se borra la contrasena de la memoria.
                 session.cambiarUsuario("root", contrasena);
             } catch (IOException error) {
                 try {
@@ -125,7 +125,7 @@ public class FormatCommand implements Command {
             Arrays.fill(contrasena, '\0');
         }
 
-        // Mostrar como quedo el disco.
+        // Se muestra como quedo el disco.
         mostrarResumen(ruta, superBlock);
     }
 
@@ -149,8 +149,9 @@ public class FormatCommand implements Command {
     }
 
     /**
-     * Muestra un mensaje y lee la respuesta. Devuelve el valor por defecto si
-     * la respuesta esta vacia, o null si ya no hay entrada (por ejemplo, Ctrl+Z).
+     * Muestra un mensaje y lee la respuesta del usuario. Si la respuesta esta vacia devuelve el
+     * valor por defecto, y si ya no hay nada mas que leer, por ejemplo porque se presiono Ctrl+Z,
+     * devuelve null.
      */
     private String pedir(Scanner entrada, String mensaje, String porDefecto) {
         System.out.print(mensaje);
@@ -163,8 +164,8 @@ public class FormatCommand implements Command {
         return respuesta.isEmpty() ? porDefecto : respuesta;
     }
 
-    // Igual que pedir, pero convierte la respuesta en numero. Devuelve null si no
-    // es un numero.
+    // Funciona igual que pedir, pero convierte la respuesta en un numero. Si lo que se escribio no
+    // es un numero, devuelve null.
     private Integer pedirNumero(Scanner entrada, String mensaje, int porDefecto) {
         String respuesta = pedir(entrada, mensaje, String.valueOf(porDefecto));
         if (respuesta == null) {
@@ -187,8 +188,7 @@ public class FormatCommand implements Command {
         return false;
     }
 
-    // Correccion - Poll: quito los espacios de relleno entre cada etiqueta y su valor.
-    // Imprime la configuracion del volumen y en que bloques quedo cada zona.
+    // Muestra la configuracion del disco y los bloques que ocupa cada zona.
     private void mostrarResumen(String ruta, SuperBlock sb) {
         Mensajes.exito("Disco formateado correctamente.");
         System.out.println("  Archivo: " + ruta);
@@ -209,8 +209,8 @@ public class FormatCommand implements Command {
         System.out.println("  " + rango(sb.getInicioDatos(), sb.getTotalBloques() - 1) + "Datos");
     }
 
-    // Correccion - Poll: el rango ya no se rellena con espacios para alinear columnas.
-    // Texto "Bloque inicio: " o "Bloques inicio - fin: " para la lista de zonas del disco.
+    // Arma el texto de un rango de bloques para la lista de zonas del disco. Si el rango es un solo
+    // bloque dice Bloque y el numero, y si son varios dice Bloques con el primero y el ultimo.
     private String rango(int inicio, int fin) {
         return (inicio == fin) ? "Bloque " + inicio + ": " : "Bloques " + inicio + " - " + fin + ": ";
     }
